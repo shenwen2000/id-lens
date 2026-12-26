@@ -18,6 +18,13 @@ node bin/id-lens.cjs --json cases/uint64.json
 
 The last command should exit with status 1 for the provided uint64 example. This is the expected finding. Commit the generated `extension/cases.js` and `docs/index.html` with changes to the fixtures or panel. Keep the release archives under `dist/` out of Git.
 
+## Add a before-and-after example
+
+1. Start with a file in `cases/` or add a new one under `cases/before/`. Save the matching second document in `cases/after/` using the same filename.
+2. Register the pair in [the diff catalog](cases/after/catalog.json). Use `fromInspector: true` for a shared single-file example. Use `roundTrip: true` only if After is the output of `JSON.stringify(JSON.parse(before), null, 2)`.
+3. Specify the expected number of integer-related paths and the ordered list of changed paths with their [kinds](docs/diff.md#comparison-rules). Verify the raw source digits independently. Cases such as object reordering that should produce zero changes are welcome.
+4. Run `npm run build`, `npm test` and `node scripts/build.cjs --check`. Open Compare JSON in the browser. Check both jump targets and that a non-numeric string does not appear in the report. Include the generated files in the patch.
+
 ## Compare parsers
 
 The [compatibility suite](compat/) measures selected fields on synthetic fixtures. To reproduce both adapters, run `node compat/check.cjs --check python3`. Ordinary builds use the stored results and do not require Python. To rebuild only the public pages and examples, use `node scripts/build.cjs --site`. Commit changes to `docs/compare/index.html` along with their source.
@@ -26,9 +33,11 @@ The [compatibility suite](compat/) measures selected fields on synthetic fixture
 
 | Path | Role |
 | --- | --- |
-| [extension/analyzer.js](extension/analyzer.js) | Token positions, exact integer comparison, quoting and formatting |
+| [extension/analyzer.js](extension/analyzer.js) | Token positions, pair comparison, exact integers, quoting and formatting |
 | [extension/network.js](extension/network.js) | DevTools metadata and on-demand response reads |
 | [extension/panel.js](extension/panel.js) | Browser UI and navigation to source positions |
+| [extension/diff-ui.js](extension/diff-ui.js) | Before and After editors, filters and change locations |
+| [extension/analyzer.d.ts](extension/analyzer.d.ts) | Node and browser type definitions |
 | [bin/id-lens.cjs](bin/id-lens.cjs) | Terminal output and process exit status |
 | [scripts/build.cjs](scripts/build.cjs) | Local packaging and the public demo |
 | [compat/](compat/) | Parser adapters, observed values and the bilingual comparison page |

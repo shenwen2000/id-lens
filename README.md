@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <strong>Find 64-bit IDs that collapse into the same JavaScript number.</strong>
+  <strong>Catch 64-bit ID collisions and trace changed digits across JSON payloads.</strong>
 </p>
 
 <p align="center">
-  <a href="https://shenwen2000.github.io/id-lens/#orders"><strong>Try it live ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/?mode=diff#orders"><strong>Compare JSON ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/#orders">Inspect IDs</a> &nbsp; · &nbsp;
   <a href="https://shenwen2000.github.io/id-lens/compare/#repeat">JS vs Python</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/id-lens-extension-v0.1.0.zip">Chrome extension</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/ID-Lens.html">Offline HTML</a> &nbsp; · &nbsp;
-  <a href="ROADMAP.md">Roadmap</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.2.0/id-lens-extension-v0.2.0.zip">Chrome extension</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.2.0/ID-Lens.html">Offline HTML</a> &nbsp; · &nbsp;
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
@@ -27,9 +27,31 @@ console.log(orders.length)  // 2
 console.log(byId.size)      // 1
 ```
 
-ID Lens reads the **original JSON text** and shows exactly which fields collide. Click either value to jump to the source. Preview a copy with unsafe integers quoted, or export a report for your team. The inspector runs locally with zero runtime dependencies.
+Parsing rounded the second ID down by one. ID Lens checks the **original JSON text** so you can see which values merged and where. It works locally with zero runtime dependencies.
 
-[![ID Lens highlights two colliding order IDs and a rounded pagination cursor](docs/preview.png)](https://shenwen2000.github.io/id-lens/#orders)
+[![ID Lens shows the order ID and cursor that changed between two raw payloads](docs/diff.png)](https://shenwen2000.github.io/id-lens/?mode=diff#orders)
+
+## What changed between requests?
+
+[Open Compare JSON](https://shenwen2000.github.io/id-lens/?mode=diff#orders). Paste the original response in **Before** and the next payload in **After**. If you only have the first one, select **Simulate JS output** to see what a native parse and stringify cycle would write. Click either side of a change to jump to its exact source location.
+
+| Try an example | What the report shows |
+| --- | --- |
+| [Order IDs after serialization](https://shenwen2000.github.io/id-lens/?mode=diff#orders) | `$.orders[1].id` changes from `9007199254740993` to `9007199254740992`. The cursor changes too. |
+| [API schema migration](https://shenwen2000.github.io/id-lens/?mode=diff#migration) | A number becomes a string, a quantity changes, one field disappears and another appears. |
+| [Overflow](https://shenwen2000.github.io/id-lens/?mode=diff#overflow) | A huge integer becomes JSON `null`. |
+| [String IDs](https://shenwen2000.github.io/id-lens/?mode=diff#strings) | Zero changes despite reordered properties and `2` becoming `2.0`. |
+
+Compare checks paths where either side is an integer or an integer string. Arrays match by index. A match with JavaScript output is a clue about what happened. Two snapshots alone cannot prove which tool caused it. [Read the rules and Node API](docs/diff.md).
+
+<details>
+<summary><strong>Have only the raw response? Inspect collisions and preview a fix.</strong></summary>
+
+[Inspect the original order IDs](https://shenwen2000.github.io/id-lens/#orders). Click a value to find it in the source, preview a quoted copy, or copy a report. Numeric IDs and paths are included. Review before sharing.
+
+[![The single-document inspector groups two colliding IDs and explains cursor rounding](docs/preview.png)](https://shenwen2000.github.io/id-lens/#orders)
+
+</details>
 
 ## Same JSON, different keys
 
@@ -37,7 +59,7 @@ Two IDs can collapse into one JavaScript key. **One ID can also split into two P
 
 [Compare the stored values side by side →](https://shenwen2000.github.io/id-lens/compare/#repeat) · [Reproduce the results](compat/)
 
-The comparison shows recorded results for seven fixtures. The inspector checks your own JSON locally using JavaScript.
+The JS vs Python page shows recorded results for seven fixtures. The two interactive tools use JavaScript locally for your own input.
 
 | Open a case | What to look for |
 | --- | --- |
@@ -53,40 +75,51 @@ The [raw fixtures](cases/) run in the browser, extension and regression tests. T
 
 ### Browser or offline file
 
-[Open the demo](https://shenwen2000.github.io/id-lens/) or [download the standalone HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/ID-Lens.html) and double-click it. Paste a response before parsing it, or drop a UTF-8 JSON file into the editor. You can also open `extension/panel.html` directly from this repo.
+[Open the demo](https://shenwen2000.github.io/id-lens/) or [download the standalone HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.2.0/ID-Lens.html) and double-click it. Paste a response before parsing it, or drop a UTF-8 JSON file into the editor. You can also open `extension/panel.html` directly from this repo.
 
 ### Chrome DevTools
 
-1. [Download the extension ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/id-lens-extension-v0.1.0.zip) and extract it. If you cloned the repo, use the `extension/` folder.
+1. [Download the extension ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.2.0/id-lens-extension-v0.2.0.zip) and extract it. If you cloned the repo, use the `extension/` folder.
 2. Open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose the folder containing `manifest.json`.
 3. Open DevTools on your app, find **ID Lens** in the tabs or the `»` menu, and reload the app.
 4. Open **Network** inside ID Lens and select a response. Filter by method, host or path.
 
-The toolbar icon opens a separate scratchpad. Only the DevTools panel sees requests. Older responses may be evicted. [Chrome installation guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [DevTools network API](https://developer.chrome.com/docs/extensions/reference/api/devtools/network)
+Use **Compare JSON** to bring an inspected response into Before. The toolbar icon opens a separate scratchpad. Only the DevTools panel sees requests. Older responses may be evicted. [Chrome installation guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [DevTools network API](https://developer.chrome.com/docs/extensions/reference/api/devtools/network)
 
 ### Terminal and CI
 
-With Node.js 22.2 or later, clone and run the CLI directly. The first example deliberately finds a collision and exits with code 1.
+With Node.js 22.2 or later, clone and run the CLI directly. The first comparison finds two changed fields and exits with code 1.
 
 ```sh
 git clone https://github.com/shenwen2000/id-lens.git
 cd id-lens
-node bin/id-lens.cjs cases/orders.json
+node bin/id-lens.cjs --diff cases/orders.json cases/after/orders.json
+```
+
+```text
+ID Lens diff  |  Compared: 5  Changes: 2
+…
+First change: $.orders[1].id  (ROUNDED)
+  before 4:13  9007199254740993 (number)  →  after 9:13  9007199254740992 (number)
 ```
 
 ```sh
+node bin/id-lens.cjs --diff cases/before/migration.json cases/after/migration.json --json
+node bin/id-lens.cjs cases/orders.json
 node bin/id-lens.cjs --json cases/uint64.json
 node bin/id-lens.cjs --strict cases/strings.json
 node bin/id-lens.cjs --quote cases/orders.json > quoted.json
 ```
 
-Use `-` or omit the file to read stdin. Redirect output to a new file. The JSON report represents original digits and numeric outputs as strings.
+Use `-` on either side of `--diff` to read stdin once. For a single scan you can omit the filename. Redirect output to a new file. The JSON report represents original digits and numeric outputs as strings.
 
 | Exit code | Meaning |
 | --- | --- |
 | `0` | No detected change, or a successful quoted copy |
-| `1` | Collision, rounding, changed decimal display or overflow. With `--strict`, any unsafe integer triggers this code. |
+| `1` | Any reported diff. For a single scan, collision, rounding, changed display or overflow. `--strict` also fails on an unsafe exact integer. |
 | `2` | Invalid input, exceeded limit, I/O problem or unsupported option |
+
+Prefer a library? The [Node API](docs/diff.md#node-api) accepts two raw strings and returns the same object as `--diff --json`. [TypeScript declarations](extension/analyzer.d.ts) are included.
 
 ## Why the digits change
 
@@ -101,7 +134,7 @@ JavaScript numbers use binary64. Beyond [the safe integer range](https://develop
 **For identifiers, send strings from the API.** Converting a rounded number to a string later cannot recover the original digits. The quoting preview changes every unsafe integer to a string, including quantities. Check your schema before using that copy.
 
 <details>
-<summary><strong>Detection rules and limits</strong></summary>
+<summary><strong>Single-document detection and limits</strong></summary>
 
 The [scanner](extension/analyzer.js) reads original number tokens, normalizes integral decimal and exponent forms, and groups distinct integers by native JavaScript value. Repeated occurrences of one integer do not count as a collision. Fields anywhere in the document can collide numerically, so check their business meaning.
 
@@ -128,6 +161,6 @@ npm test
 node scripts/build.cjs --check
 ```
 
-The build produces the offline inspector, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for work on path filters, before-and-after comparisons and additional parsers.
+The build produces the offline inspector, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for work on path filters, JSON Lines and additional parsers.
 
-[Releases](https://github.com/shenwen2000/id-lens/releases) · [MIT license](LICENSE)
+[Changelog](CHANGELOG.md) · [Releases](https://github.com/shenwen2000/id-lens/releases) · [MIT license](LICENSE)

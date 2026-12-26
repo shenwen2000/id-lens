@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ID Lens – JSON precision inspector",
-  "version": "0.1.0",
-  "description": "Find integer collisions and rounding in JSON responses. Compare raw digits with JavaScript values locally in DevTools.",
+  "version": "0.2.0",
+  "description": "Catch 64-bit ID collisions and compare integer fields in two JSON responses locally in DevTools.",
   "devtools_page": "devtools.html",
   "icons": {
     "16": "icons/16.png",

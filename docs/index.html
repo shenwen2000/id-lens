@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Find 64-bit IDs that collide in JavaScript. Inspect raw JSON locally with ID Lens.">
+  <meta name="description" content="Compare two JSON payloads by field path and find 64-bit IDs that collide in JavaScript. ID Lens runs locally.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>ID Lens · JSON precision inspector</title>
@@ -68,8 +68,13 @@ header { border-bottom:1px solid var(--line); background:var(--paper); }
 .local svg { color:var(--good); }
 .head .icon svg { width:18px; height:18px; }
 .toolbar { margin:24px 0 17px; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.modes { display:inline-flex; gap:2px; background:var(--hover); padding:3px; border-radius:10px; margin-right:5px; }
+.modes button { height:30px; border:0; box-shadow:none; color:var(--dim); background:transparent; border-radius:7px; }
+.modes button[aria-pressed=true] { background:var(--paper); color:var(--ink); box-shadow:0 1px 4px #17203624; }
+.modes button[aria-pressed=true] svg { color:var(--accent); }
+.actions { margin-left:auto; }
 .row { gap:8px; flex-wrap:wrap; }
-#requests,#count,.sample-label {
+#requests,#count,#diff-count,.sample-label {
   padding:1px 7px; font-size:12px; font-weight:600;
   border-radius:6px; color:var(--dim); background:var(--soft);
 }
@@ -80,7 +85,7 @@ header { border-bottom:1px solid var(--line); background:var(--paper); }
   border:1px solid var(--line); padding:5px; border-radius:12px; width:230px;
   box-shadow:0 9px 32px #1720361c;
 }
-.menu button { width:100%; justify-content:flex-start; border:0; box-shadow:none; }
+.menu button { width:100%; justify-content:flex-start; border:0; box-shadow:none; min-height:36px; height:auto; padding-block:7px; text-align:left; }
 .menu button svg { color:var(--dim); }
 .workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; padding-bottom:26px; }
 .source {
@@ -98,39 +103,39 @@ h1 { font:500 13px var(--mono); margin-left:4px; overflow:hidden; text-overflow:
 .source .quiet:hover:not(:disabled) { color:#fff; background:#334157; }
 .editor { flex:1; position:relative; display:flex; min-height:0; }
 .codebox { flex:1; min-width:0; position:relative; }
-#mirror,#source,#lines {
+.codebox pre,.codebox textarea,.gutter pre {
   font:400 var(--fs)/var(--lh) var(--mono); font-variant-ligatures:none; letter-spacing:0; tab-size:2;
   white-space:pre; word-break:normal; padding:var(--pad) 16px var(--pad) 0; margin:0; border:none;
   scrollbar-color:#556077 transparent; scrollbar-width:thin; color:#d2dbea; text-align:left;
 }
-#source,#mirror { position:absolute; inset:0; width:100%; height:100%; background:transparent; }
-#mirror { overflow:hidden; pointer-events:none; }
-#source { overflow:auto; resize:none; outline:0; caret-color:#fff; }
-#source.layered { color:transparent; -webkit-text-fill-color:transparent; }
-#source::selection { background:#4c83dd75; }
-#source::placeholder { color:#94a3b9; -webkit-text-fill-color:#94a3b9; }
+.codebox textarea,.codebox pre { position:absolute; inset:0; width:100%; height:100%; background:transparent; }
+.codebox pre { overflow:hidden; pointer-events:none; }
+.codebox textarea { overflow:auto; resize:none; outline:0; caret-color:#fff; }
+.codebox textarea.layered { color:transparent; -webkit-text-fill-color:transparent; }
+.codebox textarea::selection { background:#4c83dd75; }
+.codebox textarea::placeholder { color:#94a3b9; -webkit-text-fill-color:#94a3b9; white-space:pre-wrap; }
 .editor:focus-within { box-shadow: inset 0 0 0 1px #7285a166; }
 .gutter { flex-shrink:0; overflow:hidden; pointer-events:none; user-select:none; }
-#lines { text-align:right; color:#7988a0; padding-left:14px; padding-right:18px; min-width:55px; font-size:12px; }
-#lines .marked { color:#ffbe78; }
+.gutter pre { text-align:right; color:#7988a0; padding-left:14px; padding-right:18px; min-width:55px; font-size:12px; }
+.gutter pre .marked { color:#ffbe78; }
 .key { color:#90bcff; }
 .string { color:#97ddc2; }
 .number { color:#ffcd83; }
 .literal { color:#c8adfc; }
 .number.risk,.number.clash { border-radius:3px; background:#ffb23d1c; color:#ffcd7f; box-shadow:inset 0 -1px #ffa432b0; }
 .number.clash { background:#ff725a27; color:#ffac98; box-shadow:inset 0 -1px #ff8267bf; }
-#drop { position:absolute; inset:10px; border:2px dashed #a4bbdc; background:#1d293be8; border-radius:9px; display:grid; place-items:center; pointer-events:none; }
+.drop { position:absolute; inset:10px; border:2px dashed #a4bbdc; background:#1d293be8; border-radius:9px; display:grid; place-items:center; pointer-events:none; }
 .foot { padding:0 18px; border-top:1px solid #30394b; height:40px; font-size:12px; color:#9facc0; gap:9px; font-variant-numeric:tabular-nums; }
 .dot { width:3px; height:3px; border-radius:50%; background:#6e7b91; }
-#status { display:flex; align-items:center; gap:7px; }
-#status::before { content:""; width:7px; height:7px; background:#8291a6; border-radius:50%; }
-#status.ok::before { background:#61d9ad; }
-#status.bad::before { background:#ff9276; }
+.status { display:flex; align-items:center; gap:7px; }
+.status::before { content:""; width:7px; height:7px; background:#8291a6; border-radius:50%; }
+.status.ok::before { background:#61d9ad; }
+.status.bad::before { background:#ff9276; }
 .results { min-width:0; }
 .results-head { padding:0 1px; gap:10px; min-height:43px; padding-bottom:10px; }
 h2 { font-size:18px; letter-spacing:-.45px; font-weight:650; }
-#count { color:var(--ink); background:var(--hover); border-radius:20px; min-width:24px; text-align:center; }
-#summary { font-size:12px; color:var(--dim); text-align:right; }
+#count,#diff-count { color:var(--ink); background:var(--hover); border-radius:20px; min-width:24px; text-align:center; }
+#summary,#diff-summary { font-size:12px; color:var(--dim); text-align:right; }
 .finding-list { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
 .finding,.message {
   border:1px solid var(--line); border-radius:14px; background:var(--paper); box-shadow:var(--shadow);
@@ -196,6 +201,90 @@ dialog::backdrop { background:#09111e63; }
 .request span { color:var(--dim); font-size:12px; }
 .request code { font-size:12px; }
 #toast { position:fixed; z-index:20; bottom:22px; left:50%; transform:translateX(-50%); max-width:94%; border-radius:9px; font-size:13px; padding:10px 17px; background:var(--ink); color:var(--paper); box-shadow:0 6px 22px #090f1c28; }
+
+/* Paired source editors and path-by-path comparison. */
+#diff-workspace { padding-bottom:28px; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.pair .source {
+  --pad:12px; --lh:22px; --fs:13px;
+  position:relative; top:auto; height:clamp(282px,39dvh,410px);
+}
+.pair .bar { height:46px; padding-inline:15px 9px; }
+.pair .bar h2 { font-size:14px; letter-spacing:0; margin:0 4px; white-space:nowrap; }
+.pair .bar button { flex-shrink:0; }
+.source-name {
+  font-size:12px; font-weight:450; color:#b7c2d5; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+.pair .foot { height:33px; }
+.pair .gutter pre { padding-inline:12px 15px; min-width:44px; }
+.codebox .difference { background:#ffb54a28; border-radius:3px; box-shadow:inset 0 -1px #ffba6ab0; }
+[data-side="after"] .difference { background:#62dfb724; color:#a3f4d0; box-shadow:inset 0 -1px #73e0bda1; }
+#diff-workspace .results-head { margin-top:18px; flex-wrap:wrap; row-gap:5px; }
+#diff-first { padding:0 3px; height:29px; max-width:100%; font-size:12px; }
+#diff-first span { flex-shrink:0; }
+#diff-first code { color:var(--ink); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#diff-kinds { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+#diff-kinds button { border-radius:20px; font-size:12px; height:30px; padding:0 11px; color:var(--dim); }
+#diff-kinds button span { font-weight:700; font-variant-numeric:tabular-nums; }
+#diff-kinds button[aria-pressed=true] { color:var(--ink); border-color:var(--ink); background:var(--hover); }
+#diff-list { gap:10px; }
+#diff-list .delta {
+  display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1fr) 24px minmax(0,1fr);
+  padding:14px 18px; align-items:center; gap:15px;
+}
+.delta.added { --tone:var(--good); --tint:var(--good-bg); }
+.delta.removed { --tone:var(--error); --tint:var(--error-bg); }
+.delta.type,.delta.changed { --tone:var(--dim); --tint:var(--hover); }
+.delta-field { display:flex; flex-direction:column; gap:7px; align-items:flex-start; min-width:0; }
+.delta-field code { font-size:14px; font-weight:550; max-width:100%; unicode-bidi:isolate; }
+.delta-field .kind { padding:2px 8px; background:var(--tint); border-radius:6px; letter-spacing:0; }
+.delta > svg { width:24px; height:20px; color:var(--dim); }
+.delta-value { padding:9px 13px; min-height:62px; }
+.delta-value .place { font-size:12px; flex-wrap:wrap; }
+.delta-value .digits { font-size:15px; }
+.delta-value.absent { border:1px dashed var(--line); background:transparent; }
+.redacted { color:var(--dim); }
+#diff-note { font-size:12px; color:var(--dim); margin-top:12px; }
+@media (min-width:881px) and (max-width:1130px) {
+  .toolbar .tools { gap:6px; }
+  .toolbar button { padding-inline:9px; gap:6px; }
+  .toolbar .modes { margin-right:0; }
+  #demo-compare { font-size:12px; }
+}
+@media (max-width:950px) {
+  .menu { left:auto; right:0; }
+  .pair { gap:12px; }
+  .pair .bar { gap:2px; padding-inline:10px 6px; }
+  .pair .quiet { padding-inline:6px; }
+  .pair .gutter pre { padding-inline:8px 11px; min-width:34px; }
+  .pair .foot { font-size:11px; padding-inline:11px; gap:6px; }
+  #diff-list .delta { gap:10px; padding:12px 14px; grid-template-columns:minmax(0,.79fr) minmax(0,1fr) 18px minmax(0,1fr); }
+  .delta > svg { width:18px; }
+  .delta-value { padding:8px 10px; }
+  .delta-value .digits { font-size:14px; }
+}
+@media (max-width:760px) {
+  #diff-list .delta { grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr); gap:8px; }
+  .delta-field { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .delta-field code { font-size:13px; }
+  .delta-value .place { font-size:11px; }
+  .pair { grid-template-columns:minmax(0,1fr); }
+  .pair .source { height:clamp(193px,28dvh,265px); --fs:12px; --lh:20px; --pad:9px; }
+  .pair .bar { height:39px; }
+  .pair .foot { height:28px; }
+  #diff-workspace .results-head { margin-top:12px; }
+}
+@media (max-width:520px) {
+  #diff-list .delta { grid-template-columns:minmax(0,1fr); padding:12px; gap:7px; }
+  .delta > svg { display:none; }
+  .delta-value { min-height:0; padding:7px 10px; gap:2px; }
+  #diff-workspace .results-head .gap { display:none; }
+  #diff-first { justify-content:flex-start; width:100%; }
+  #diff-summary { margin-left:auto; }
+  #diff-kinds button { height:32px; }
+  #use-inspected span { display:none; }
+}
 @container (max-width:390px) {
   .diagram { grid-template-columns:minmax(0,1fr); gap:7px; }
   .connector { display:none; }
@@ -210,7 +299,7 @@ dialog::backdrop { background:#09111e63; }
   .finding { padding:16px; }
   .source { --fs:13px; --lh:23px; }
   .bar { padding:0 8px 0 13px; gap:2px; }
-  #lines { min-width:42px; padding:var(--pad) 12px; }
+  .gutter pre { min-width:42px; padding:var(--pad) 12px; }
   .tag { display:none; }
 }
 @media (min-width:881px) and (max-height:720px) {
@@ -235,6 +324,11 @@ dialog::backdrop { background:#09111e63; }
 @media (max-width:680px) {
   .frame { padding-inline:12px; }
   .toolbar { gap:8px; margin:11px 0; }
+  .modes { margin-right:0; }
+  .modes button { gap:5px; }
+  .toolbar .tools { flex-wrap:wrap; position:relative; }
+  .toolbar .tools .menu-anchor { position:static; }
+  .toolbar .tools .menu { top:calc(100% + 5px); left:0; right:auto; width:min(252px,calc(100vw - 24px)); }
   button { padding:0 10px; gap:6px; font-size:12px; height:34px; }
   .row { gap:6px; }
   .toolbar .row { width:100%; }
@@ -242,18 +336,14 @@ dialog::backdrop { background:#09111e63; }
   .head { gap:2px; }
   .local { display:none; }
   .sample-label { display:none; }
-  .menu { left:auto; right:0; width:198px; }
   .finding { padding:14px; }
   .source { --pad:11px; --lh:21px; --fs:12px; }
-  #lines { min-width:35px; padding-inline:8px; }
+  .gutter pre { min-width:35px; padding-inline:8px; }
   .foot { font-size:11px; padding:0 10px; }
   #format span { display:none; }
   .workspace { gap:13px; }
   .title-row { gap:6px; }
   .kind { font-size:11px; }
-  .menu-anchor:last-child { position:static; }
-  .toolbar { position:relative; }
-  .menu { left:0; right:auto; top:38px; }
   #dialog-body { padding:13px; }
 }
 @media (max-width:400px) {
@@ -263,10 +353,13 @@ dialog::backdrop { background:#09111e63; }
   h1 { font-size:12px; }
   .results-head { gap:6px; }
   #summary { font-size:11px; }
+  .toolbar .modes i { display:none; }
+  #diff-actions button { padding-inline:6px; gap:4px; }
+  #diff-actions i { display:none; }
 }
 @media (forced-colors: active) {
-  #source.layered { color:CanvasText; -webkit-text-fill-color:CanvasText; }
-  #mirror { display:none; }
+  .codebox textarea.layered { color:CanvasText; -webkit-text-fill-color:CanvasText; }
+  .codebox pre { display:none; }
 }
 
 </style>
@@ -287,7 +380,11 @@ dialog::backdrop { background:#09111e63; }
 
   <main class="frame">
     <div class="toolbar">
-      <div class="row">
+      <div class="row tools">
+        <div class="modes" role="group" data-tip="modes">
+          <button id="mode-inspect" aria-pressed="true" aria-controls="inspect-workspace"><i data-icon="inspect"></i><span data-t="inspect"></span></button>
+          <button id="mode-diff" aria-pressed="false" aria-controls="diff-workspace"><i data-icon="split"></i><span data-t="diffMode"></span></button>
+        </div>
         <button id="network" hidden><i data-icon="network"></i><span data-t="network"></span><span id="requests">0</span></button>
         <button id="open"><i data-icon="folder"></i><span data-t="open"></span></button>
         <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
@@ -297,12 +394,16 @@ dialog::backdrop { background:#09111e63; }
         </div>
         <a id="demo-compare" data-paired="orders repeat strings timestamp uint64 boundary scientific" data-t="compare" hidden></a>
       </div>
-      <div class="row actions">
+      <div class="row actions" id="inspect-actions">
         <button id="report" disabled><i data-icon="copy"></i><span data-t="report"></span></button>
         <button id="quote" class="primary" disabled><i data-icon="quote"></i><span data-t="quote"></span></button>
       </div>
+      <div class="row actions" id="diff-actions" hidden>
+        <button id="diff-report" data-tip="diffReportTip" disabled><i data-icon="copy"></i><span data-t="diffReport"></span></button>
+        <button id="simulate" class="primary" data-tip="simulateTip" disabled><i data-icon="run"></i><span data-t="simulate"></span></button>
+      </div>
     </div>
-    <div class="workspace">
+    <div class="workspace" id="inspect-workspace">
       <section class="source" aria-labelledby="input-title">
         <div class="bar">
           <i data-icon="braces" class="orange"></i>
@@ -319,11 +420,11 @@ dialog::backdrop { background:#09111e63; }
             <pre aria-hidden="true" id="mirror"></pre>
             <textarea wrap="off" id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON" dir="ltr"></textarea>
           </div>
-          <div id="drop" hidden data-t="drop"></div>
+          <div class="drop" id="drop" hidden data-t="drop"></div>
         </div>
         <div class="foot">
-          <span id="status"></span><span class="gap"></span>
-          <span id="location"></span><span class="dot"></span><span id="size"></span>
+          <span id="status" class="status"></span><span class="gap"></span>
+          <span id="location" class="cursor-pos"></span><span class="dot"></span><span id="size"></span>
         </div>
       </section>
 
@@ -335,6 +436,69 @@ dialog::backdrop { background:#09111e63; }
           <span id="summary" role="status"></span>
         </div>
         <div class="finding-list" id="list"></div>
+      </section>
+    </div>
+    <div id="diff-workspace" hidden>
+      <div class="pair">
+        <section class="source" data-side="before" aria-labelledby="before-title">
+          <div class="bar">
+            <i data-icon="braces" class="orange"></i>
+            <h2 id="before-title" data-t="before"></h2>
+            <span class="source-name" id="before-name" dir="auto"></span>
+            <span class="gap"></span>
+            <button class="quiet" id="use-inspected" data-tip="useInspectedTip"><i data-icon="import"></i><span data-t="useInspected"></span></button>
+            <button class="quiet file-action" id="open-before" data-tip="openBefore"><i data-icon="folder"></i><span data-t="open"></span></button>
+            <input type="file" id="file-before" accept=".json,.txt,application/json,text/plain" hidden>
+            <button class="quiet icon" id="clear-before" data-tip="clearBefore"><i data-icon="trash"></i></button>
+          </div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"><pre>1</pre></div>
+            <div class="codebox">
+              <pre aria-hidden="true"></pre>
+              <textarea id="before" aria-labelledby="before-title" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" dir="ltr"></textarea>
+            </div>
+            <div class="drop" hidden data-t="drop"></div>
+          </div>
+          <div class="foot">
+            <span id="before-status" class="status"></span><span class="gap"></span>
+            <span class="cursor-pos"></span><span class="dot"></span><span id="before-size"></span>
+          </div>
+        </section>
+        <section class="source" data-side="after" aria-labelledby="after-title">
+          <div class="bar">
+            <i data-icon="braces" class="orange"></i>
+            <h2 id="after-title" data-t="after"></h2>
+            <span class="source-name" id="after-name" dir="auto"></span>
+            <span class="gap"></span>
+            <button class="quiet file-action" id="open-after" data-tip="openAfter"><i data-icon="folder"></i><span data-t="open"></span></button>
+            <input type="file" id="file-after" accept=".json,.txt,application/json,text/plain" hidden>
+            <button class="quiet icon" id="clear-after" data-tip="clearAfter"><i data-icon="trash"></i></button>
+          </div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"><pre>1</pre></div>
+            <div class="codebox">
+              <pre aria-hidden="true"></pre>
+              <textarea id="after" aria-labelledby="after-title" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" dir="ltr"></textarea>
+            </div>
+            <div class="drop" hidden data-t="drop"></div>
+          </div>
+          <div class="foot">
+            <span id="after-status" class="status"></span><span class="gap"></span>
+            <span class="cursor-pos"></span><span class="dot"></span><span id="after-size"></span>
+          </div>
+        </section>
+      </div>
+      <section class="results" aria-labelledby="diff-title">
+        <div class="results-head">
+          <h2 id="diff-title" data-t="diffTitle"></h2>
+          <span id="diff-count" hidden></span>
+          <span id="diff-summary" role="status"></span>
+          <span class="gap"></span>
+          <button id="diff-first" class="quiet" hidden><span data-t="firstChange"></span><code dir="ltr"></code><i data-icon="locate"></i></button>
+        </div>
+        <div id="diff-kinds" role="group" data-tip="filterChanges" hidden></div>
+        <div id="diff-list" class="finding-list"></div>
+        <p id="diff-note" hidden></p>
       </section>
     </div>
   </main>
@@ -354,7 +518,7 @@ dialog::backdrop { background:#09111e63; }
 
   const limits = Object.freeze({
     chars: 2 * 1024 * 1024, tokens: 250000, depth: 128,
-    unsafe: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
+    unsafe: 10000, changes: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
   });
 
   class ScanError extends Error {
@@ -390,6 +554,12 @@ dialog::backdrop { background:#09111e63; }
   }
 
   function analyze(text, options = {}) {
+    return scan(text, options);
+  }
+
+  // In comparison mode, index the original values in source order instead of
+  // building collision groups. Both modes share validation and token limits.
+  function scan(text, options, index) {
     if (typeof text !== 'string') throw new TypeError('Expected raw JSON text');
     if (text.length > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
     const tokens = options.tokens ? [] : null;
@@ -422,7 +592,7 @@ dialog::backdrop { background:#09111e63; }
       const matched = string.exec(text);
       if (!matched) error(isKey ? 'EXPECTED_KEY' : 'BAD_STRING');
       take(isKey ? 'key' : 'string', matched[0].length);
-      if (isKey) return JSON.parse(matched[0]);
+      if (isKey || index) return JSON.parse(matched[0]);
     }
     function readNumber(path) {
       number.lastIndex = pos;
@@ -434,15 +604,16 @@ dialog::backdrop { background:#09111e63; }
       if (/[.0-9eE]/.test(text[pos] || '')) error('BAD_NUMBER');
       stats.numbers++;
       const value = Number(raw);
-      if (Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
+      if (!index && Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
         stats.integers++;
         return;
       }
       const key = integerKey(raw);
-      if (key === null) return;
+      if (key === null) return null;
       stats.integers++;
-      if (Number.isSafeInteger(value)) return;
+      if (Number.isSafeInteger(value)) return key;
       if (++stats.unsafe > limits.unsafe) error('UNSAFE_LIMIT', start);
+      if (index) return key;
       pathChars += path.length;
       if (pathChars > limits.totalPaths) error('PATH_LIMIT', start);
       let group = groups.get(value);
@@ -471,14 +642,29 @@ dialog::backdrop { background:#09111e63; }
       if (path.length > limits.pathLength) error('PATH_LIMIT');
       space();
       const ch = text[pos];
-      if (ch === '"') { readString(false); return; }
-      if (ch === '-' || (ch >= '0' && ch <= '9')) { readNumber(path); return; }
-      if (ch !== '[' && ch !== '{') {
+      const entry = index && { line, column: pos - lineStart + 1, start: pos, key: null };
+      if (entry) index(path, entry);
+      if (ch === '"') {
+        const value = readString(false);
+        if (entry) {
+          entry.type = 'string';
+          if (/^-?[0-9]+$/.test(value)) entry.key = value;
+        }
+      } else if (ch === '-' || (ch >= '0' && ch <= '9')) {
+        const key = readNumber(path);
+        if (entry) { entry.type = 'number'; entry.key = key; }
+      } else if (ch === '[' || ch === '{') {
+        if (entry) entry.type = ch === '[' ? 'array' : 'object';
+        readContainer(path, depth, ch);
+      } else {
         const literal = ch === 't' ? 'true' : ch === 'f' ? 'false' : ch === 'n' ? 'null' : '';
         if (!literal || !text.startsWith(literal, pos)) error('EXPECTED_VALUE');
+        if (entry) entry.type = ch === 'n' ? 'null' : 'boolean';
         take('literal', literal.length);
-        return;
       }
+      if (entry) entry.end = pos;
+    }
+    function readContainer(path, depth, ch) {
       const object = ch === '{', close = object ? '}' : ']';
       const seen = object ? new Set() : null;
       take('open');
@@ -507,6 +693,7 @@ dialog::backdrop { background:#09111e63; }
     readValue('$', 0);
     space();
     if (pos !== text.length) error('EXTRA_TEXT');
+    if (index) return;
 
     const findings = [];
     for (const group of groups.values()) {
@@ -518,6 +705,72 @@ dialog::backdrop { background:#09111e63; }
     const order = { collision: 0, overflow: 1, rounded: 2, display: 3, unsafe: 4 };
     findings.sort((a, b) => order[a.kind] - order[b.kind]);
     return tokens ? { stats, findings, tokens } : { stats, findings };
+  }
+
+  // Never copy a container or an unrelated string into the comparison report.
+  function snapshot(text, entry) {
+    if (!entry) return null;
+    const { type, key, line, column, start, end } = entry;
+    const hide = type === 'object' || type === 'array' || (type === 'string' && key === null);
+    return { type, raw: hide ? null : text.slice(start, end), line, column, start, end };
+  }
+
+  function changeKind(beforeText, before, after) {
+    if (!before) return 'added';
+    if (!after) return 'removed';
+    if (before.type === after.type && before.key === after.key) return null;
+    // Compare to the shortest decimal JSON would write, not the full binary64
+    // integer. Both may differ from the original, and from one another.
+    if (before.type === 'number' && before.key !== null) {
+      const number = Number(beforeText.slice(before.start, before.end));
+      if (!Number.isFinite(number) && after.type === 'null') return 'overflow';
+      if (Number.isFinite(number) && after.type === 'number' &&
+          integerKey(String(number)) === after.key) return 'rounded';
+    }
+    return before.type === after.type ? 'changed' : 'type';
+  }
+
+  function diff(beforeText, afterText) {
+    // Map insertion order preserves the original paths (including containers)
+    // followed by new paths. A replaced container can also lose integer children.
+    const pairs = new Map();
+    let pathChars = 0;
+    function collect(text, side) {
+      try {
+        scan(text, {}, (path, entry) => {
+          let pair = pairs.get(path);
+          if (!pair) {
+            pathChars += path.length;
+            if (pathChars > limits.totalPaths) throw new ScanError('PATH_LIMIT', text, entry.start);
+            pair = { before: null, after: null };
+            pairs.set(path, pair);
+          }
+          pair[side] = entry;
+        });
+      } catch (error) {
+        if (error instanceof ScanError) error.side = side;
+        throw error;
+      }
+    }
+    collect(beforeText, 'before');
+    collect(afterText, 'after');
+    const stats = { compared: 0, changes: 0, rounded: 0, overflow: 0, type: 0, changed: 0, removed: 0, added: 0 };
+    const changes = [];
+    for (const [path, { before, after }] of pairs) {
+      if (before?.key == null && after?.key == null) continue;
+      stats.compared++;
+      const kind = changeKind(beforeText, before, after);
+      if (!kind) continue;
+      if (changes.length >= limits.changes) {
+        const error = new ScanError('CHANGE_LIMIT', after ? afterText : beforeText, (after || before).start);
+        error.side = after ? 'after' : 'before';
+        throw error;
+      }
+      stats[kind]++;
+      stats.changes++;
+      changes.push({ path, kind, before: snapshot(beforeText, before), after: snapshot(afterText, after) });
+    }
+    return { stats, changes };
   }
 
   // Only insert quotes. No parse/stringify round trip that could alter adjacent fields.
@@ -553,7 +806,7 @@ dialog::backdrop { background:#09111e63; }
     return out.join('');
   }
 
-  const api = Object.freeze({ limits, analyze, quoteUnsafe, format, ScanError });
+  const api = Object.freeze({ limits, analyze, diff, quoteUnsafe, format, ScanError });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IDLens = api;
 })(globalThis);
@@ -657,6 +910,45 @@ dialog::backdrop { background:#09111e63; }
 globalThis.IDStrings = {
   tag: ['JSON precision inspector','JSON 整数精度检查'],
   compare: ['JS vs Python ↗','对比 Python ↗'],
+  modes: ['Inspection mode','检查模式'], inspect: ['Inspect','单份检查'], diffMode: ['Compare JSON','对比两份 JSON'],
+  before: ['Before','变更前'], after: ['After','变更后'],
+  openBefore: ['Open a file for Before','打开变更前的文件'], openAfter: ['Open a file for After','打开变更后的文件'],
+  clearBefore: ['Clear Before','清空变更前的内容'], clearAfter: ['Clear After','清空变更后的内容'],
+  beforePaste: ['Paste the original JSON or drop a file here…','粘贴原始 JSON，或拖入文件…'],
+  afterPaste: ['Paste the resulting JSON, drop a file or simulate JavaScript…','粘贴处理后的 JSON，拖入文件，或点击“模拟 JS 输出”…'],
+  useInspected: ['Use inspected','从检查页导入'],
+  useInspectedTip: ['Use the JSON in Inspect as Before','将单份检查中的 JSON 用作变更前的内容'],
+  simulate: ['Simulate JS output','模拟 JS 输出'],
+  simulateTip: ['Generate After from Before with JSON.parse → JSON.stringify','对变更前的原文执行 JSON.parse → JSON.stringify，生成变更后的内容'],
+  simulated: ['JS simulation','JS 模拟结果'], earlierSimulation: ['Earlier JS simulation','上一次 JS 模拟结果'],
+  simulationOutdated: ['Before has changed. Run the simulation again to update After.','原文已改动。请重新模拟以更新变更后的内容。'],
+  networkDiffHelp: ['Choose a response for Before. Only the latest 100 requests are listed. Query strings are hidden.','选择一条响应作为变更前的输入。仅列出最近 100 条请求，已隐藏查询参数。'],
+  selectSide: ['Drop the file on Before or After.','请将文件拖到变更前或变更后的编辑器中。'],
+  replaceTitle: ['Replace {0}?','替换{0}的内容？'], bothSides: ['both inputs','两侧'],
+  replaceBody: ['This replaces your input in this view. Files on disk and the Inspect view will stay unchanged.','将覆盖当前对比视图中的输入。磁盘文件和单份检查中的原文会保留。'],
+  cancel: ['Cancel','取消'], replace: ['Replace','替换'],
+  diffTitle: ['Integer changes','整数变化'], firstChange: ['First change','首处变化'],
+  diffOne: ['1 path compared','已对比 1 个路径'], diffTotal: ['{0} paths compared','已对比 {0} 个路径'],
+  filterChanges: ['Filter by change type','按变化类型筛选'], allChanges: ['All','全部'],
+  diff_rounded: ['Matches JS rounding','与 JS 舍入一致'], diff_overflow: ['Overflow to null','溢出转为 null'],
+  diff_type: ['Type changed','类型改变'], diff_changed: ['Value changed','数值改变'],
+  diff_removed: ['Removed','移除'], diff_added: ['Added','新增'],
+  absent: ['Missing','不存在'], hiddenType: ['{0} · hidden','{0} · 内容已隐藏'],
+  diffScope: ['Integers and integer strings are matched by path. Arrays use index order.','按路径匹配整数和整数字符串，数组按下标对比。'],
+  diffCause: ['Matching JavaScript output is a clue. Other processes can produce the same result.','与 JavaScript 的输出一致只是线索，其他处理方式也可能得到相同结果。'],
+  diffWaiting: ['Waiting for {0}','等待{0}的输入'],
+  diffReady: ['Ready to compare','准备对比'],
+  needBefore: ['Add the original JSON in Before to compare integer values.','请在变更前的编辑器中加入原始 JSON。'],
+  needAfter: ['Add your second JSON or simulate a JavaScript round trip.','请加入第二份 JSON，或模拟 JavaScript 解析后重新序列化的结果。'],
+  needBoth: ['Paste two JSON documents or load an example.','粘贴两份 JSON，或载入一组示例。'],
+  diffClean: ['No integer changes','未发现整数变化'],
+  diffCleanBody: ['All compared paths kept the same values and types. Equivalent numbers like 2 and 2.0 match.','对比范围内的字段均保留了原值和类型。2 和 2.0 等写法视作同一个数值。'],
+  diffNoPaths: ['No integer paths to compare','没有可对比的整数路径'],
+  diffInvalid: ['Cannot compare · {0}','无法对比 · {0}'],
+  diffReport: ['Copy diff report','复制对比报告'],
+  diffReportTip: ['Copy all changes. Paths and numeric IDs are included. Check before sharing.','复制所有变化。包含字段路径和数字 ID，分享前请检查。'],
+  diffPrivacy: ['The report includes paths and numeric IDs. Check before sharing.','报告包含字段路径和数字 ID，分享前请检查。'],
+  diffCopied: ['Copied. Review paths and IDs before sharing.','已复制。分享前请检查路径和 ID。'],
   local: ['Local only','仅在本机处理'], theme: ['Switch theme','切换外观'], help: ['How it works','使用说明'],
   network: ['Network','网络请求'], open: ['Open file','打开文件'], samples: ['Examples','示例'],
   report: ['Copy report','复制报告'], quote: ['Quote unsafe integers','将不安全整数转为字符串'],
@@ -695,8 +987,11 @@ globalThis.IDStrings = {
   waiting: ['Reading response…','正在读取响应…'], NO_BODY: ['Response unavailable. Reload the inspected page and try again.','响应不可用，请刷新被检查的页面后再试。'],
   help1: ['Start with the raw response','从原始响应开始'], help1Body: ['Open a UTF-8 file or paste JSON before parsing it. Select a value in a finding to jump to its source. Formatting preserves numeric tokens.','打开 UTF-8 文件或粘贴解析前的 JSON。点击检测结果中的原始数值，可跳到对应源码。格式化不会改写数字。'],
   help2: ['Inspect network requests','检查网络请求'], help2Body: ['Load the extension, open DevTools → ID Lens → Network and choose a response. Only the DevTools panel has access to the Network list.','加载扩展后，打开开发者工具 → ID Lens → 网络请求，选择一条响应。网络列表仅在开发者工具面板中可用。'],
-  help3: ['What is checked','检查范围'], help3Body: ['We compare exact integer tokens across the whole document with native JavaScript numbers. A collision can involve unrelated fields. Fractions, quoted numbers and custom parsers are out of scope.','比较整份文档中的整数原文和原生 JavaScript 数值。不同含义的字段也可能发生数值碰撞。不检查非整数、字符串数字或自定义解析器的行为。'],
+  help3: ['Inspect one document','检查一份文档'], help3Body: ['Compare original integers with native JavaScript numbers. A collision can involve unrelated fields. Inspect skips fractions and quoted numbers.','比较整数原文和原生 JavaScript 数值。不同含义的字段也可能发生数值碰撞。单份检查会忽略非整数和字符串数字。'],
   help4: ['Local processing','本地处理'], help4Body: ['No uploads, analytics or saved payloads. Reports include paths and original numeric values. Review them before sharing. Limit per input: 2,097,152 UTF-16 code units.','无上传、统计或内容持久化。报告含路径及数字原文，分享前请检查。每次输入最多 2,097,152 个 UTF-16 代码单元。'],
+  help5: ['Compare two documents','对比两份文档'], help5Body: ['Match paths where either side is an integer or a string of digits with an optional minus sign. Arrays match by index. Select a value to locate it in either source. Reports hide other strings and container contents.','对比任一侧为整数或整数字符串的路径。整数字符串由十进制数字和可选的前置负号组成。数组按下标匹配。点击任一侧的值即可跳转。报告隐藏其他字符串和容器内容。'],
+  help6: ['Simulate a JavaScript round trip','模拟 JS 输出'], help6Body: ['Simulate JS output fills After using JSON.parse and JSON.stringify. Overflow becomes null. A matching result alone cannot identify what changed your data. Duplicate keys are rejected.','模拟 JS 输出使用 JSON.parse 和 JSON.stringify 生成变更后的内容。溢出会变为 null。仅凭结果一致无法判定实际原因。含重复键的 JSON 无法模拟。'],
+  CHANGE_LIMIT: ['More than 10,000 changes. Compare smaller samples.','变化超过 10,000 处，请缩小对比样本。'],
   INPUT_LIMIT: ['Input exceeds the 2,097,152-character limit.','输入超过 2,097,152 个 UTF-16 代码单元。'],
   TOKEN_LIMIT: ['Too many JSON tokens. Inspect a smaller sample.','JSON 标记过多，请缩小样本。'],
   NUMBER_LIMIT: ['A number is longer than 1,024 characters.','某个数字超过了 1,024 个字符。'],
@@ -759,6 +1054,353 @@ globalThis.IDCases = [
     "raw": "{\n  \"order_id\": 9007199254740993,\n  \"events\": [\n    { \"order_id\": 9007199254740993.00 },\n    { \"order_id\": 9.007199254740993e15 }\n  ]\n}"
   }
 ];
+globalThis.IDDiffCases = [
+  {
+    "slug": "orders",
+    "en": "Order IDs after JSON.stringify",
+    "zh": "订单 ID 重新序列化",
+    "before": "{\n  \"orders\": [\n    { \"id\": 9007199254740992, \"status\": \"paid\", \"total\": 48 },\n    { \"id\": 9007199254740993, \"status\": \"pending\", \"total\": 72 }\n  ],\n  \"next_cursor\": 730027840032501799\n}",
+    "after": "{\n  \"orders\": [\n    {\n      \"id\": 9007199254740992,\n      \"status\": \"paid\",\n      \"total\": 48\n    },\n    {\n      \"id\": 9007199254740992,\n      \"status\": \"pending\",\n      \"total\": 72\n    }\n  ],\n  \"next_cursor\": 730027840032501800\n}"
+  },
+  {
+    "slug": "migration",
+    "en": "API schema migration",
+    "zh": "接口字段迁移",
+    "before": "{\n  \"account\": {\n    \"id\": 9007199254740993,\n    \"credits\": 8,\n    \"revision\": 4\n  },\n  \"parent_id\": \"000017\",\n  \"region\": \"east\"\n}",
+    "after": "{\n  \"account\": {\n    \"id\": \"9007199254740993\",\n    \"credits\": 9,\n    \"sync_id\": \"0719\"\n  },\n  \"parent_id\": \"000017\",\n  \"region\": \"west\"\n}"
+  },
+  {
+    "slug": "overflow",
+    "en": "Overflow becomes null",
+    "zh": "溢出变成 null",
+    "before": "{\n  \"sensor\": {\n    \"sequence\": 1e400,\n    \"attempt\": 1\n  }\n}",
+    "after": "{\n  \"sensor\": {\n    \"sequence\": null,\n    \"attempt\": 1\n  }\n}"
+  },
+  {
+    "slug": "strings",
+    "en": "String IDs stay distinct",
+    "zh": "字符串 ID 保持不变",
+    "before": "{\n  \"orders\": [\n    { \"id\": \"9007199254740992\" },\n    { \"id\": \"9007199254740993\" }\n  ],\n  \"count\": 2\n}",
+    "after": "{\n  \"count\": 2.0,\n  \"orders\": [\n    { \"id\": \"9007199254740992\" },\n    { \"id\": \"9007199254740993\" }\n  ]\n}"
+  }
+];
+
+/* Paired JSON input is kept in this panel only. No storage or API requests. */
+'use strict';
+globalThis.IDDiffUI = function ({
+  $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
+  modal, dialog, copy, toast, syncAddress, inspected
+}) {
+  const { analyze, diff, limits, format, ScanError } = IDLens;
+  const sides = ['before','after'];
+  const kinds = ['rounded','overflow','type','changed','removed','added'];
+  const list = $('diff-list'), first = $('diff-first'), filters = $('diff-kinds');
+  const inputs = {};
+  let slug = '', visited = false, timer, result;
+
+  // Keep separate revisions for slow file reads. An edit in one pane must not
+  // discard an in-flight file read in the other pane.
+  for (const side of sides) {
+    const input = $(side), file = $('file-'+side);
+    const pane = inputs[side] = {
+      input, editor:createEditor(input), revision:0, origin:'empty', name:''
+    };
+    $('open-'+side).onclick = ()=>file.click();
+    file.onchange = ()=>{ openFile(side,file.files[0]); file.value = ''; };
+    $('clear-'+side).onclick = ()=>{
+      assign({[side]:{text:'',origin:'empty'}});
+      input.focus();
+    };
+    input.oninput = ()=>{
+      pane.revision++;
+      pane.origin = 'edited';
+      pane.name = slug = '';
+      if (side === 'before') markSnapshotOld();
+      input.classList.remove('layered');
+      input.previousElementSibling.replaceChildren();
+      $(side+'-name').textContent = $(side+'-name').title = '';
+      $(side+'-status').textContent = t('checking');
+      $(side+'-status').className = 'status';
+      $('clear-'+side).disabled = !input.value;
+      if (side === 'before') $('simulate').disabled = true;
+      clearResults();
+      syncAddress();
+      clearTimeout(timer);
+      timer = setTimeout(refresh,150);
+    };
+  }
+
+  function markSnapshotOld() {
+    if (inputs.after.origin === 'simulated') inputs.after.origin = 'earlierSimulation';
+  }
+  function assign(values, sample = '') {
+    if (values.before && !values.after) markSnapshotOld();
+    for (const [side,{text,origin,name}] of Object.entries(values)) {
+      const pane = inputs[side];
+      pane.revision++;
+      pane.name = name || '';
+      pane.origin = origin;
+      pane.input.value = text;
+      pane.input.setSelectionRange(0,0);
+      pane.input.scrollTop = pane.input.scrollLeft = 0;
+    }
+    slug = sample;
+    refresh();
+    syncAddress();
+  }
+  function replace(values, sample) {
+    const protect = Object.keys(values).some(side=>{
+      const {input,origin} = inputs[side];
+      return input.value && input.value !== values[side].text &&
+        !['example','simulated','earlierSimulation'].includes(origin);
+    });
+    if (!protect) return assign(values,sample);
+    // A hash navigation may already have changed the URL. Keep the current
+    // document link until the replacement is explicitly accepted.
+    syncAddress();
+    const target = t(values.before && values.after ? 'bothSides' : Object.keys(values)[0]);
+    const actions = node('div','row');
+    actions.append(button(t('cancel'),()=>dialog.close()),button(t('replace'),()=>{
+      dialog.close();
+      assign(values,sample);
+    },'primary'));
+    modal(t('replaceTitle',target),node('p','',t('replaceBody')),actions);
+  }
+  function example(i) {
+    const sample = IDDiffCases[i];
+    replace({
+      before:{text:sample.before,origin:'example'},
+      after:{text:sample.after,origin:'example'}
+    },sample.slug);
+  }
+  function receive(text, name) {
+    replace({before:{text,name,origin:'import'}});
+  }
+  async function openFile(side,file) {
+    if (!file) return;
+    const pane = inputs[side], revision = ++pane.revision;
+    try {
+      const text = await readFile(file);
+      if (revision !== pane.revision) return;
+      replace({[side]:{text,name:file.name,origin:'file'}});
+    } catch (e) {
+      if (revision === pane.revision) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError'));
+    }
+  }
+  function show(initialCase) {
+    const current = inspected();
+    $('use-inspected').disabled = !current.text;
+    for (const side of sides) inputs[side].input.placeholder = t(side+'Paste');
+    if (visited) return refresh();
+    visited = true;
+    const i = initialCase ?? IDDiffCases.findIndex(c=>c.slug === current.slug);
+    if (i >= 0) example(i);
+    else receive(current.text,current.name);
+  }
+
+  $('use-inspected').onclick = ()=>{
+    const {text,name} = inspected();
+    receive(text,name);
+  };
+  $('simulate').onclick = ()=>{
+    const raw = inputs.before.input.value;
+    // Reject duplicate keys before native parsing can silently discard one.
+    // Compact first so indentation cannot expand deeply nested input unboundedly.
+    try {
+      analyze(raw);
+      const compact = JSON.stringify(JSON.parse(raw.replace(/^\uFEFF/,'')));
+      if (compact.length > limits.chars) return toast(t('INPUT_LIMIT'));
+      let text = compact;
+      try { text = format(compact); }
+      catch (e) { if (e.code !== 'INPUT_LIMIT') throw e; }
+      replace({after:{text,origin:'simulated'}});
+    } catch (e) {
+      if (!(e instanceof ScanError)) throw e;
+      toast(t(e.code));
+    }
+  };
+
+  // The analyzer only exposes raw numeric strings and scalar literals. Never
+  // reconstruct hidden values from offsets, even for the clipboard fallback.
+  function display(entry) {
+    if (!entry) return t('absent');
+    return entry.raw ?? t('hiddenType',entry.type);
+  }
+  function compact(value,limit = 150) {
+    if (value.length <= limit) return value;
+    return value.slice(0,limit/2) + '…' + value.slice(-limit/2);
+  }
+  function sideButton(change,side) {
+    const entry = change[side], other = change[side === 'before' ? 'after' : 'before'];
+    const box = entry ? button('',()=>inputs[side].editor.jump(entry),'origin delta-value')
+      : node('div','origin delta-value absent');
+    const caption = node('span','place');
+    caption.append(node('span','',t(side)));
+    if (entry) {
+      const location = t('location',entry.line,entry.column);
+      caption.append(node('span','',location));
+      label(box,[t(side),compact(change.path),location,compact(display(entry))].join(' · '));
+    }
+    const value = compact(display(entry));
+    const text = entry?.raw != null ? digits(value,other?.raw == null ? undefined : compact(other.raw))
+      : node('code','digits redacted',value);
+    box.append(caption,text);
+    return box;
+  }
+  function changeRow(change) {
+    const row = node('article','finding delta '+change.kind);
+    const head = node('h3','delta-field');
+    const path = node('code','',change.path);
+    path.dir = 'ltr';
+    head.append(node('span','kind',t('diff_'+change.kind)),path);
+    row.append(head,sideButton(change,'before'),icon('arrow'),sideButton(change,'after'));
+    return row;
+  }
+  function renderList(kind = 'all') {
+    list.replaceChildren();
+    for (const b of filters.children) b.setAttribute('aria-pressed',String(b.dataset.kind === kind));
+    const rows = kind === 'all' ? result.changes : result.changes.filter(c=>c.kind === kind);
+    let shown = 0;
+    function more() {
+      const end = Math.min(shown+25,rows.length);
+      const fragment = document.createDocumentFragment();
+      while (shown < end) fragment.append(changeRow(rows[shown++]));
+      if (shown < rows.length) fragment.append(button(t('showMore'),e=>{
+        const previous = e.currentTarget.previousElementSibling;
+        e.currentTarget.remove();
+        more();
+        previous.nextElementSibling.querySelector('button')?.focus({preventScroll:true});
+      }));
+      list.append(fragment);
+    }
+    more();
+  }
+  function summary(stats) {
+    return stats.compared === 1 ? t('diffOne') : t('diffTotal',stats.compared);
+  }
+  function renderResults() {
+    const {stats,changes} = result;
+    $('diff-count').hidden = false;
+    $('diff-count').textContent = stats.changes;
+    $('diff-summary').textContent = summary(stats);
+    $('diff-report').disabled = false;
+    const notes = [t('diffScope')];
+    if (stats.rounded || stats.overflow) notes.push(t('diffCause'));
+    if (inputs.after.origin === 'earlierSimulation') notes.unshift(t('simulationOutdated'));
+    notes.push(t('diffPrivacy'));
+    $('diff-note').textContent = notes.join(' ');
+    $('diff-note').hidden = false;
+    if (!changes.length) {
+      message('success','check',t(stats.compared ? 'diffClean' : 'diffNoPaths'),
+        t(stats.compared ? 'diffCleanBody' : 'diffScope'),null,list);
+      return;
+    }
+    first.hidden = false;
+    first.querySelector('code').textContent = changes[0].path;
+    label(first,t('firstChange')+' · '+changes[0].path);
+    const used = kinds.filter(k=>stats[k]);
+    if (used.length > 1) {
+      for (const k of ['all',...used]) {
+        const b = button(t(k === 'all' ? 'allChanges' : 'diff_'+k),()=>renderList(k));
+        b.dataset.kind = k;
+        b.append(node('span','',k === 'all' ? stats.changes : stats[k]));
+        filters.append(b);
+      }
+      filters.hidden = false;
+    }
+    renderList();
+  }
+  first.onclick = ()=>{
+    const change = result.changes[0];
+    const side = change.before ? 'before' : 'after';
+    inputs[side].editor.jump(change[side]);
+  };
+  $('diff-report').onclick = ()=>{
+    const {stats,changes} = result;
+    const lines = ['ID Lens · '+t('diffMode'),summary(stats)+' · '+t('diffTitle')+' '+stats.changes,t('diffScope')];
+    if (stats.rounded || stats.overflow) lines.push(t('diffCause'));
+    if (inputs.after.origin === 'earlierSimulation') lines.push(t('simulationOutdated'));
+    if (changes.length) {
+      lines.push(t('firstChange')+'  '+changes[0].path);
+      lines.push(kinds.filter(k=>stats[k]).map(k=>t('diff_'+k)+' '+stats[k]).join(' · '));
+    }
+    for (const change of changes) {
+      lines.push('',change.path+'  ('+t('diff_'+change.kind)+')');
+      for (const side of sides) {
+        const entry = change[side];
+        const location = entry ? '  '+t('location',entry.line,entry.column) : '';
+        lines.push('  '+t(side)+location+'  '+display(entry));
+      }
+    }
+    copy(lines.join('\n'),t('diffCopied'));
+  };
+
+  function clearResults() {
+    result = null;
+    list.replaceChildren();
+    filters.replaceChildren();
+    $('diff-report').disabled = true;
+    $('diff-summary').textContent = '';
+    $('diff-count').hidden = first.hidden = filters.hidden = $('diff-note').hidden = true;
+    first.querySelector('code').textContent = '';
+    first.removeAttribute('title');
+    first.removeAttribute('aria-label');
+  }
+  function validate(pane) {
+    if (pane.scanned === pane.revision) return;
+    const raw = pane.input.value;
+    pane.error = pane.analysis = null;
+    pane.scanned = pane.revision;
+    pane.empty = !raw || (raw.length <= limits.chars && /^[\t\r\n ]*$/.test(raw));
+    if (pane.empty) return;
+    try { pane.analysis = analyze(raw,{tokens:raw.length < 240000}); }
+    catch (e) {
+      if (!(e instanceof ScanError)) throw e;
+      pane.error = e;
+    }
+  }
+  function refresh() {
+    clearTimeout(timer);
+    clearResults();
+    for (const side of sides) validate(inputs[side]);
+    const missing = sides.filter(side=>inputs[side].empty);
+    const errors = {before:inputs.before.error,after:inputs.after.error};
+    $('simulate').disabled = inputs.before.empty || Boolean(errors.before);
+    if (!missing.length && !errors.before && !errors.after) {
+      try { result = diff(inputs.before.input.value,inputs.after.input.value); }
+      catch (e) {
+        if (!(e instanceof ScanError) || !sides.includes(e.side)) throw e;
+        errors[e.side] = e;
+      }
+    }
+    for (const side of sides) {
+      const {input,editor,name,origin,analysis,empty} = inputs[side];
+      const problem = errors[side];
+      const info = name || (['example','simulated','earlierSimulation'].includes(origin) ? t(origin) : '');
+      $(side+'-name').textContent = $(side+'-name').title = info;
+      $('clear-'+side).disabled = !input.value;
+      $(side+'-size').textContent = bytes(new Blob([input.value]).size);
+      $(side+'-status').className = 'status ' + (problem ? 'bad' : empty ? '' : 'ok');
+      $(side+'-status').textContent = t(problem ? 'invalid' : empty ? 'empty' : 'valid');
+      const entries = result ? result.changes.map(c=>c[side]).filter(Boolean) : [];
+      editor.paint(input.value,analysis,entries);
+      editor.locate();
+      if (problem) {
+        const {line,column,offset,code} = problem;
+        const jump = ()=>editor.jump({start:offset,end:offset+1,line,column});
+        message('','warning',t('diffInvalid',t(side)),t(code),button(t('location',line,column),jump),list);
+      }
+    }
+    if (errors.before || errors.after) return;
+    if (result) return renderResults();
+    const both = missing.length === 2;
+    const title = both ? t('diffReady') : t('diffWaiting',t(missing[0]));
+    const body = t(both ? 'needBoth' : missing[0] === 'before' ? 'needBefore' : 'needAfter');
+    message('blank','split',title,body,both ? button(t('tryIt'),()=>example(0)) : null,list);
+  }
+
+  return { show, example, receive, file:openFile, get slug() { return slug; } };
+};
 
 (() => {
   'use strict';
@@ -769,6 +1411,11 @@ globalThis.IDCases = [
   const demo = document.getElementById('demo-repo');
   const compare = document.getElementById('demo-compare');
   const paths = {
+    inspect:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
+    split:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M12 4v16M6 8h3m6 0h3M6 12h3m6 0h3',
+    run:'M7 4 20 12 7 20Z', import:'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',
+    locate:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 1v6m0 10v6M1 12h6m10 0h6',
+    arrow:'M3 12h18m-6-6 6 6-6 6',
     shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
     help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
     moon:'M20.7 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.7 14Z',
@@ -813,7 +1460,9 @@ globalThis.IDCases = [
     el.title = name;
     el.setAttribute('aria-label',name);
   }
-  const preferred = new URLSearchParams(location.search).get('lang');
+  const params = new URLSearchParams(location.search);
+  const preferred = params.get('lang');
+  let starting = true, comparing = false, inspectSlug = '', explicitLang = Boolean(preferred);
   let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
   const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
   let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -829,8 +1478,9 @@ globalThis.IDCases = [
     $('lang').textContent = lang ? 'EN' : '中文';
     label($('lang'),lang ? 'English' : '简体中文');
     source.placeholder = t('paste');
-    $('sample-menu').replaceChildren(...examples.map((example,i) =>
-      button(lang ? example.zh : example.en,() => loadExample(i),'','braces')));
+    const cases = comparing ? IDDiffCases : examples;
+    $('sample-menu').replaceChildren(...cases.map((example,i) =>
+      button(lang ? example.zh : example.en,() => comparing ? diffView.example(i) : loadExample(i),'','braces')));
   }
   let model, problem, timer, toastTimer, serial = 0, rendered = 0;
   function toast(message) {
@@ -845,14 +1495,16 @@ globalThis.IDCases = [
     $('dialog-body').replaceChildren(...elements);
     if (!dialog.open) dialog.showModal();
   }
-  async function copy(text) {
+  async function copy(text, notice = t('copied')) {
     try {
       await navigator.clipboard.writeText(text);
       if (dialog.open) dialog.close();
-      toast(t('copied'));
+      toast(notice);
     } catch {
       const area = node('textarea');
       area.readOnly = true;
+      area.spellcheck = false;
+      area.setAttribute('aria-label',t('copy'));
       area.value = text;
       modal(t('copy'),node('p','',t('manual')),area);
       area.focus();
@@ -863,8 +1515,16 @@ globalThis.IDCases = [
     const { raw, slug } = examples[i];
     if (compare) compare.dataset.slug = slug;
     load(format(raw),slug+'.json',true);
-    // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
-    if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
+  }
+  // Only link known sample slugs. Never encode user input, paths or filenames.
+  function syncAddress() {
+    if (!demo || starting) return;
+    const query = new URLSearchParams();
+    if (comparing) query.set('mode','diff');
+    if (explicitLang) query.set('lang',lang ? 'zh' : 'en');
+    const slug = comparing ? diffView.slug : inspectSlug;
+    const path = location.pathname + (query.size ? '?' + query : '') + (slug ? '#' + slug : '');
+    if (path !== location.pathname + location.search + location.hash) history.replaceState(null,'',path);
   }
   function load(text, name, example = false) {
     serial++;
@@ -874,75 +1534,91 @@ globalThis.IDCases = [
     $('input-title').textContent = name;
     $('input-title').title = name;
     $('sample-label').hidden = !example;
+    inspectSlug = example ? name.slice(0,-5) : '';
     scan();
+    syncAddress();
   }
 
-  function locate() {
-    const start = source.selectionStart;
-    const before = source.value.slice(0,start);
-    const row = before.split('\n').length;
-    $('location').textContent = t('location',row,start-before.lastIndexOf('\n'));
-  }
-  function scrollCode() {
-    $('mirror').scrollTop = source.scrollTop;
-    $('mirror').scrollLeft = source.scrollLeft;
-    $('lines').style.transform = 'translateY(' + -source.scrollTop + 'px)';
-  }
-  function jump(entry) {
-    source.focus({preventScroll:true});
-    source.setSelectionRange(entry.start,entry.end);
-    const style = getComputedStyle(source);
-    source.scrollTop = (entry.line - 1) * parseFloat(style.lineHeight) - source.clientHeight * .4;
-    const context = document.createElement('canvas').getContext('2d');
-    context.font = style.fontSize + ' ' + style.fontFamily;
-    const prefix = source.value.slice(entry.start - entry.column + 1,entry.start).replace(/\t/g,'  ');
-    source.scrollLeft = Math.max(0,context.measureText(prefix).width - source.clientWidth * .25);
-    if (source.getBoundingClientRect().bottom > innerHeight || source.getBoundingClientRect().top < 0) {
-      source.scrollIntoView({block:'center'});
+  function createEditor(input) {
+    const section = input.closest('.source');
+    const mirror = section.querySelector('.codebox pre');
+    const gutter = section.querySelector('.gutter pre');
+    const cursor = section.querySelector('.cursor-pos');
+    function locate() {
+      const start = input.selectionStart;
+      const before = input.value.slice(0,start);
+      const row = before.split('\n').length;
+      cursor.textContent = t('location',row,start-before.lastIndexOf('\n'));
     }
-    locate();
-    scrollCode();
-  }
-  // The textarea always contains original text. Syntax colors live on a non-interactive layer.
-  function paint(text) {
-    const mirror = $('mirror');
-    mirror.replaceChildren();
-    const lines = text.split('\n').length;
-    const highlight = model && model.tokens.length <= 18000 && text.length < 240000;
-    source.classList.toggle('layered',Boolean(highlight));
-    const collisionStarts = new Set(), marked = new Set();
-    for (const group of model?.findings || []) {
-      for (const e of group.entries) {
-        if (group.kind === 'collision') collisionStarts.add(e.start);
-        marked.add(e.line);
+    function scrollCode() {
+      mirror.scrollTop = input.scrollTop;
+      mirror.scrollLeft = input.scrollLeft;
+      gutter.style.transform = 'translateY(' + -input.scrollTop + 'px)';
+    }
+    function jump(entry) {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(entry.start,entry.end);
+      const style = getComputedStyle(input);
+      input.scrollTop = (entry.line - 1) * parseFloat(style.lineHeight) - input.clientHeight * .4;
+      const context = document.createElement('canvas').getContext('2d');
+      context.font = style.fontSize + ' ' + style.fontFamily;
+      const prefix = input.value.slice(entry.start - entry.column + 1,entry.start).replace(/\t/g,'  ');
+      input.scrollLeft = Math.max(0,context.measureText(prefix).width - input.clientWidth * .25);
+      const rect = input.getBoundingClientRect();
+      if (rect.bottom > innerHeight || rect.top < 0) input.scrollIntoView({block:'center'});
+      locate();
+      scrollCode();
+    }
+    // Editable text stays intact. Only the non-interactive mirror is styled.
+    function paint(text, analysis, changed) {
+      mirror.replaceChildren();
+      const lines = text.split('\n',16001).length;
+      const highlight = analysis?.tokens?.length <= 18000 && text.length < 240000;
+      input.classList.toggle('layered',highlight);
+      const strong = new Set(), marked = new Set();
+      if (changed) {
+        for (const entry of changed) {
+          strong.add(entry.start);
+          marked.add(entry.line);
+        }
+      } else for (const group of analysis?.findings || []) {
+        for (const e of group.entries) {
+          if (group.kind === 'collision') strong.add(e.start);
+          marked.add(e.line);
+        }
       }
-    }
-    const gutter = $('lines');
-    gutter.replaceChildren();
-    if (lines <= 16000) {
-      const frag = document.createDocumentFragment();
-      for (let i=1;i<=lines;i++) frag.append(marked.has(i) ? node('span','marked',i) : String(i),'\n');
-      gutter.append(frag);
-    }
-    if (highlight) {
-      const fragment = document.createDocumentFragment();
-      let end = 0;
-      for (const tok of model.tokens) {
-        if (!['key','number','string','literal'].includes(tok.type)) continue;
-        const risk = !tok.change ? '' : collisionStarts.has(tok.start) ? ' clash' : ' risk';
-        fragment.append(text.slice(end,tok.start),node('span',tok.type+risk,text.slice(tok.start,tok.end)));
-        end = tok.end;
+      gutter.replaceChildren();
+      if (lines <= 16000) {
+        const frag = document.createDocumentFragment();
+        for (let i=1;i<=lines;i++) frag.append(marked.has(i) ? node('span','marked',i) : String(i),'\n');
+        gutter.append(frag);
       }
-      fragment.append(text.slice(end),'\n');
-      mirror.append(fragment);
+      if (highlight) {
+        const fragment = document.createDocumentFragment();
+        let end = 0;
+        for (const tok of analysis.tokens) {
+          const accent = strong.has(tok.start);
+          if (!accent && !['key','number','string','literal'].includes(tok.type)) continue;
+          const risk = accent ? (changed ? ' difference' : ' clash') : tok.change && !changed ? ' risk' : '';
+          fragment.append(text.slice(end,tok.start),node('span',tok.type+risk,text.slice(tok.start,tok.end)));
+          end = tok.end;
+        }
+        fragment.append(text.slice(end),'\n');
+        mirror.append(fragment);
+      }
+      syncMirror();
     }
-    syncMirror();
+    function syncMirror() {
+      mirror.style.width = input.clientWidth+'px';
+      mirror.style.height = input.clientHeight+'px';
+      scrollCode();
+    }
+    input.addEventListener('scroll',scrollCode);
+    input.addEventListener('selectionchange',locate);
+    new ResizeObserver(syncMirror).observe(input);
+    return {jump, paint, locate};
   }
-  function syncMirror() {
-    $('mirror').style.width = source.clientWidth+'px';
-    $('mirror').style.height = source.clientHeight+'px';
-    scrollCode();
-  }
+  const {jump, paint, locate} = createEditor(source);
   function digits(raw, target) {
     const code = node('code','digits');
     let common = 0;
@@ -1028,13 +1704,13 @@ globalThis.IDCases = [
       moreFindings();
     }));
   }
-  function message(style, symbol, title, body, action) {
+  function message(style, symbol, title, body, action, target = list) {
     const box = node('div','message '+style);
     const mark = node('span','mark');
     mark.append(icon(symbol));
     box.append(mark,node('h3','',title),node('p','',body));
     if (action) box.append(action);
-    list.append(box);
+    target.append(box);
   }
   function pending() {
     clearTimeout(timer);
@@ -1047,14 +1723,14 @@ globalThis.IDCases = [
     $('mirror').replaceChildren();
     for (const id of ['report','quote','format']) $(id).disabled = true;
     $('status').textContent = t('checking');
-    $('status').className = '';
+    $('status').className = 'status';
     list.replaceChildren();
     $('count').hidden = true;
     $('summary').textContent = '';
   }
   function scan() {
     pending();
-    if (compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
+    if (!comparing && compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
       compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
       compare.hidden = false;
     }
@@ -1064,10 +1740,10 @@ globalThis.IDCases = [
       try { model = analyze(text,{tokens:true}); }
       catch (e) { if (!(e instanceof IDLens.ScanError)) throw e; problem = e; }
     }
-    paint(text);
+    paint(text,model);
     locate();
     $('size').textContent = bytes(new Blob([text]).size);
-    $('status').className = model ? 'ok' : empty ? '' : 'bad';
+    $('status').className = 'status ' + (model ? 'ok' : empty ? '' : 'bad');
     $('status').textContent = t(model ? 'valid' : empty ? 'empty' : 'invalid');
     $('clear').disabled = $('copy-source').disabled = !text;
     $('format').disabled = $('report').disabled = !model;
@@ -1124,19 +1800,23 @@ globalThis.IDCases = [
   }
   function help() {
     const sections = [];
-    for (let i=1;i<=4;i++) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
+    for (const i of [1,2,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
     modal(t('help'),...sections);
+  }
+  async function readFile(file) {
+    if (file.size > limits.chars*4) throw Error('INPUT_LIMIT');
+    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if (text.length > limits.chars) throw Error('INPUT_LIMIT');
+    return text;
   }
   async function fileInput(file) {
     if (!file) return;
     const id = ++serial;
-    if (file.size > limits.chars*4) return toast(t('INPUT_LIMIT'));
     try {
-      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      const text = await readFile(file);
       if (id !== serial) return;
-      if (text.length > limits.chars) return toast(t('INPUT_LIMIT'));
       load(text,file.name);
-    } catch { if (id === serial) toast(t('fileError')); }
+    } catch (e) { if (id === serial) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError')); }
   }
 
   let feed, requests = [], search;
@@ -1156,7 +1836,8 @@ globalThis.IDCases = [
           const text = await req.content(limits.chars);
           if (id !== serial || !dialog.open || !requests.includes(req)) return;
           dialog.close();
-          load(text,req.name);
+          if (comparing) diffView.receive(text,req.name);
+          else load(text,req.name);
         } catch (e) {
           if (id === serial) note.textContent = t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'NO_BODY');
         } finally { b.disabled = false; }
@@ -1181,7 +1862,7 @@ globalThis.IDCases = [
     search.setAttribute('aria-label',t('filters'));
     search.addEventListener('input',showRequests);
     row.append(search,button(t('refresh'),refreshRequests),button(t('clearList'),()=>feed.clear()));
-    const note = node('p','',t('networkHelp'));
+    const note = node('p','',t(comparing ? 'networkDiffHelp' : 'networkHelp'));
     note.id = 'network-info';
     note.setAttribute('role','status');
     const rows = node('div');
@@ -1194,6 +1875,28 @@ globalThis.IDCases = [
     $('samples').setAttribute('aria-expanded','false');
     $('sample-menu').hidden = true;
   }
+  const diffView = window.IDDiffUI({
+    $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
+    modal, dialog, copy, toast, syncAddress,
+    inspected: () => ({text:source.value, name:$('input-title').textContent, slug:inspectSlug})
+  });
+  function switchMode(next, initialCase) {
+    if (!starting && comparing === next) return;
+    comparing = next;
+    hideMenu();
+    $('mode-inspect').setAttribute('aria-pressed',String(!next));
+    $('mode-diff').setAttribute('aria-pressed',String(next));
+    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = next;
+    $('diff-actions').hidden = $('diff-workspace').hidden = !next;
+    if (next && compare) compare.hidden = true;
+    localize();
+    if (next) diffView.show(initialCase);
+    else if (!starting) scan();
+    starting = false;
+    syncAddress();
+  }
+  $('mode-inspect').onclick = ()=>switchMode(false);
+  $('mode-diff').onclick = ()=>switchMode(true);
   $('samples').addEventListener('click',()=>{
     const open = $('sample-menu').hidden;
     $('sample-menu').hidden = !open;
@@ -1209,22 +1912,31 @@ globalThis.IDCases = [
   $('close').onclick = ()=>dialog.close();
   dialog.addEventListener('close',()=>{
     serial++;
-    $('dialog-body').replaceChildren();
+    if (!dialog.open) $('dialog-body').replaceChildren();
   });
   $('open').onclick = ()=>$('file').click();
   $('file').onchange = () => { fileInput($('file').files[0]); $('file').value = ''; };
+  function hideDrops() {
+    document.querySelectorAll('.drop').forEach(drop=>{ drop.hidden = true; });
+  }
   document.addEventListener('dragover',e=>{
     if (e.dataTransfer.types.includes('Files')) {
       e.preventDefault();
-      if (!dialog.open) $('drop').hidden = false;
+      const active = comparing ? e.target.closest('[data-side]')?.querySelector('.drop') : $('drop');
+      document.querySelectorAll('.drop').forEach(drop=>{ drop.hidden = dialog.open || active !== drop; });
     }
   });
-  document.addEventListener('dragleave',e=>{ if (!e.relatedTarget) $('drop').hidden = true; });
+  document.addEventListener('dragleave',e=>{ if (!e.relatedTarget) hideDrops(); });
   document.addEventListener('drop',e=>{
-    $('drop').hidden = true;
+    hideDrops();
     if (!e.dataTransfer.files.length) return;
     e.preventDefault();
-    if (!dialog.open) fileInput(e.dataTransfer.files[0]);
+    if (dialog.open) return;
+    if (comparing) {
+      const side = e.target.closest('[data-side]')?.dataset.side;
+      if (side) diffView.file(side,e.dataTransfer.files[0]);
+      else toast(t('selectSide'));
+    } else fileInput(e.dataTransfer.files[0]);
   });
   $('format').onclick = ()=>{
     try { load(format(source.value),$('input-title').textContent,!$('sample-label').hidden); }
@@ -1237,23 +1949,21 @@ globalThis.IDCases = [
   $('theme').onclick = ()=>{dark = !dark;theme();};
   $('lang').onclick = ()=>{
     lang = 1-lang;
-    if (demo) {
-      const hash = examples.some(item => '#'+item.slug === location.hash) ? location.hash : '';
-      history.replaceState(null, '', '?lang=' + (lang ? 'zh' : 'en') + hash);
-    }
+    explicitLang = true;
     localize();
-    scan();
+    if (comparing) diffView.show();
+    else scan();
+    syncAddress();
   };
   source.oninput = ()=>{
     serial++;
+    inspectSlug = '';
+    syncAddress();
     $('sample-label').hidden = true;
     $('input-title').textContent = $('input-title').title = t('edited');
     pending();
     timer = setTimeout(scan,130);
   };
-  source.addEventListener('scroll',scrollCode);
-  source.addEventListener('selectionchange',locate);
-  new ResizeObserver(syncMirror).observe(source);
   document.querySelectorAll('[data-icon]').forEach(i=>i.append(icon(i.dataset.icon)));
   localize();
   theme();
@@ -1268,9 +1978,15 @@ globalThis.IDCases = [
     });
     refreshRequests();
   }
-  const selectedCase = () => Math.max(0,examples.findIndex(item => '#'+item.slug === location.hash));
-  loadExample(selectedCase());
-  if (demo) window.addEventListener('hashchange',()=>loadExample(selectedCase()));
+  const selectedCase = cases => cases.findIndex(item => '#'+item.slug === location.hash);
+  loadExample(Math.max(0,selectedCase(examples)));
+  switchMode(params.get('mode') === 'diff', Math.max(0,selectedCase(IDDiffCases)));
+  if (demo) window.addEventListener('hashchange',()=>{
+    const i = selectedCase(comparing ? IDDiffCases : examples);
+    if (i < 0) return syncAddress();
+    if (comparing) diffView.example(i);
+    else loadExample(i);
+  });
 })();
 
 </script>

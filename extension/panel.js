@@ -7,6 +7,11 @@
   const demo = document.getElementById('demo-repo');
   const compare = document.getElementById('demo-compare');
   const paths = {
+    inspect:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
+    split:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M12 4v16M6 8h3m6 0h3M6 12h3m6 0h3',
+    run:'M7 4 20 12 7 20Z', import:'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',
+    locate:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 1v6m0 10v6M1 12h6m10 0h6',
+    arrow:'M3 12h18m-6-6 6 6-6 6',
     shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
     help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
     moon:'M20.7 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.7 14Z',
@@ -51,7 +56,9 @@
     el.title = name;
     el.setAttribute('aria-label',name);
   }
-  const preferred = new URLSearchParams(location.search).get('lang');
+  const params = new URLSearchParams(location.search);
+  const preferred = params.get('lang');
+  let starting = true, comparing = false, inspectSlug = '', explicitLang = Boolean(preferred);
   let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
   const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
   let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -67,8 +74,9 @@
     $('lang').textContent = lang ? 'EN' : '中文';
     label($('lang'),lang ? 'English' : '简体中文');
     source.placeholder = t('paste');
-    $('sample-menu').replaceChildren(...examples.map((example,i) =>
-      button(lang ? example.zh : example.en,() => loadExample(i),'','braces')));
+    const cases = comparing ? IDDiffCases : examples;
+    $('sample-menu').replaceChildren(...cases.map((example,i) =>
+      button(lang ? example.zh : example.en,() => comparing ? diffView.example(i) : loadExample(i),'','braces')));
   }
   let model, problem, timer, toastTimer, serial = 0, rendered = 0;
   function toast(message) {
@@ -83,14 +91,16 @@
     $('dialog-body').replaceChildren(...elements);
     if (!dialog.open) dialog.showModal();
   }
-  async function copy(text) {
+  async function copy(text, notice = t('copied')) {
     try {
       await navigator.clipboard.writeText(text);
       if (dialog.open) dialog.close();
-      toast(t('copied'));
+      toast(notice);
     } catch {
       const area = node('textarea');
       area.readOnly = true;
+      area.spellcheck = false;
+      area.setAttribute('aria-label',t('copy'));
       area.value = text;
       modal(t('copy'),node('p','',t('manual')),area);
       area.focus();
@@ -101,8 +111,16 @@
     const { raw, slug } = examples[i];
     if (compare) compare.dataset.slug = slug;
     load(format(raw),slug+'.json',true);
-    // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
-    if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
+  }
+  // Only link known sample slugs. Never encode user input, paths or filenames.
+  function syncAddress() {
+    if (!demo || starting) return;
+    const query = new URLSearchParams();
+    if (comparing) query.set('mode','diff');
+    if (explicitLang) query.set('lang',lang ? 'zh' : 'en');
+    const slug = comparing ? diffView.slug : inspectSlug;
+    const path = location.pathname + (query.size ? '?' + query : '') + (slug ? '#' + slug : '');
+    if (path !== location.pathname + location.search + location.hash) history.replaceState(null,'',path);
   }
   function load(text, name, example = false) {
     serial++;
@@ -112,75 +130,91 @@
     $('input-title').textContent = name;
     $('input-title').title = name;
     $('sample-label').hidden = !example;
+    inspectSlug = example ? name.slice(0,-5) : '';
     scan();
+    syncAddress();
   }
 
-  function locate() {
-    const start = source.selectionStart;
-    const before = source.value.slice(0,start);
-    const row = before.split('\n').length;
-    $('location').textContent = t('location',row,start-before.lastIndexOf('\n'));
-  }
-  function scrollCode() {
-    $('mirror').scrollTop = source.scrollTop;
-    $('mirror').scrollLeft = source.scrollLeft;
-    $('lines').style.transform = 'translateY(' + -source.scrollTop + 'px)';
-  }
-  function jump(entry) {
-    source.focus({preventScroll:true});
-    source.setSelectionRange(entry.start,entry.end);
-    const style = getComputedStyle(source);
-    source.scrollTop = (entry.line - 1) * parseFloat(style.lineHeight) - source.clientHeight * .4;
-    const context = document.createElement('canvas').getContext('2d');
-    context.font = style.fontSize + ' ' + style.fontFamily;
-    const prefix = source.value.slice(entry.start - entry.column + 1,entry.start).replace(/\t/g,'  ');
-    source.scrollLeft = Math.max(0,context.measureText(prefix).width - source.clientWidth * .25);
-    if (source.getBoundingClientRect().bottom > innerHeight || source.getBoundingClientRect().top < 0) {
-      source.scrollIntoView({block:'center'});
+  function createEditor(input) {
+    const section = input.closest('.source');
+    const mirror = section.querySelector('.codebox pre');
+    const gutter = section.querySelector('.gutter pre');
+    const cursor = section.querySelector('.cursor-pos');
+    function locate() {
+      const start = input.selectionStart;
+      const before = input.value.slice(0,start);
+      const row = before.split('\n').length;
+      cursor.textContent = t('location',row,start-before.lastIndexOf('\n'));
     }
-    locate();
-    scrollCode();
-  }
-  // The textarea always contains original text. Syntax colors live on a non-interactive layer.
-  function paint(text) {
-    const mirror = $('mirror');
-    mirror.replaceChildren();
-    const lines = text.split('\n').length;
-    const highlight = model && model.tokens.length <= 18000 && text.length < 240000;
-    source.classList.toggle('layered',Boolean(highlight));
-    const collisionStarts = new Set(), marked = new Set();
-    for (const group of model?.findings || []) {
-      for (const e of group.entries) {
-        if (group.kind === 'collision') collisionStarts.add(e.start);
-        marked.add(e.line);
+    function scrollCode() {
+      mirror.scrollTop = input.scrollTop;
+      mirror.scrollLeft = input.scrollLeft;
+      gutter.style.transform = 'translateY(' + -input.scrollTop + 'px)';
+    }
+    function jump(entry) {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(entry.start,entry.end);
+      const style = getComputedStyle(input);
+      input.scrollTop = (entry.line - 1) * parseFloat(style.lineHeight) - input.clientHeight * .4;
+      const context = document.createElement('canvas').getContext('2d');
+      context.font = style.fontSize + ' ' + style.fontFamily;
+      const prefix = input.value.slice(entry.start - entry.column + 1,entry.start).replace(/\t/g,'  ');
+      input.scrollLeft = Math.max(0,context.measureText(prefix).width - input.clientWidth * .25);
+      const rect = input.getBoundingClientRect();
+      if (rect.bottom > innerHeight || rect.top < 0) input.scrollIntoView({block:'center'});
+      locate();
+      scrollCode();
+    }
+    // Editable text stays intact. Only the non-interactive mirror is styled.
+    function paint(text, analysis, changed) {
+      mirror.replaceChildren();
+      const lines = text.split('\n',16001).length;
+      const highlight = analysis?.tokens?.length <= 18000 && text.length < 240000;
+      input.classList.toggle('layered',highlight);
+      const strong = new Set(), marked = new Set();
+      if (changed) {
+        for (const entry of changed) {
+          strong.add(entry.start);
+          marked.add(entry.line);
+        }
+      } else for (const group of analysis?.findings || []) {
+        for (const e of group.entries) {
+          if (group.kind === 'collision') strong.add(e.start);
+          marked.add(e.line);
+        }
       }
-    }
-    const gutter = $('lines');
-    gutter.replaceChildren();
-    if (lines <= 16000) {
-      const frag = document.createDocumentFragment();
-      for (let i=1;i<=lines;i++) frag.append(marked.has(i) ? node('span','marked',i) : String(i),'\n');
-      gutter.append(frag);
-    }
-    if (highlight) {
-      const fragment = document.createDocumentFragment();
-      let end = 0;
-      for (const tok of model.tokens) {
-        if (!['key','number','string','literal'].includes(tok.type)) continue;
-        const risk = !tok.change ? '' : collisionStarts.has(tok.start) ? ' clash' : ' risk';
-        fragment.append(text.slice(end,tok.start),node('span',tok.type+risk,text.slice(tok.start,tok.end)));
-        end = tok.end;
+      gutter.replaceChildren();
+      if (lines <= 16000) {
+        const frag = document.createDocumentFragment();
+        for (let i=1;i<=lines;i++) frag.append(marked.has(i) ? node('span','marked',i) : String(i),'\n');
+        gutter.append(frag);
       }
-      fragment.append(text.slice(end),'\n');
-      mirror.append(fragment);
+      if (highlight) {
+        const fragment = document.createDocumentFragment();
+        let end = 0;
+        for (const tok of analysis.tokens) {
+          const accent = strong.has(tok.start);
+          if (!accent && !['key','number','string','literal'].includes(tok.type)) continue;
+          const risk = accent ? (changed ? ' difference' : ' clash') : tok.change && !changed ? ' risk' : '';
+          fragment.append(text.slice(end,tok.start),node('span',tok.type+risk,text.slice(tok.start,tok.end)));
+          end = tok.end;
+        }
+        fragment.append(text.slice(end),'\n');
+        mirror.append(fragment);
+      }
+      syncMirror();
     }
-    syncMirror();
+    function syncMirror() {
+      mirror.style.width = input.clientWidth+'px';
+      mirror.style.height = input.clientHeight+'px';
+      scrollCode();
+    }
+    input.addEventListener('scroll',scrollCode);
+    input.addEventListener('selectionchange',locate);
+    new ResizeObserver(syncMirror).observe(input);
+    return {jump, paint, locate};
   }
-  function syncMirror() {
-    $('mirror').style.width = source.clientWidth+'px';
-    $('mirror').style.height = source.clientHeight+'px';
-    scrollCode();
-  }
+  const {jump, paint, locate} = createEditor(source);
   function digits(raw, target) {
     const code = node('code','digits');
     let common = 0;
@@ -266,13 +300,13 @@
       moreFindings();
     }));
   }
-  function message(style, symbol, title, body, action) {
+  function message(style, symbol, title, body, action, target = list) {
     const box = node('div','message '+style);
     const mark = node('span','mark');
     mark.append(icon(symbol));
     box.append(mark,node('h3','',title),node('p','',body));
     if (action) box.append(action);
-    list.append(box);
+    target.append(box);
   }
   function pending() {
     clearTimeout(timer);
@@ -285,14 +319,14 @@
     $('mirror').replaceChildren();
     for (const id of ['report','quote','format']) $(id).disabled = true;
     $('status').textContent = t('checking');
-    $('status').className = '';
+    $('status').className = 'status';
     list.replaceChildren();
     $('count').hidden = true;
     $('summary').textContent = '';
   }
   function scan() {
     pending();
-    if (compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
+    if (!comparing && compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
       compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
       compare.hidden = false;
     }
@@ -302,10 +336,10 @@
       try { model = analyze(text,{tokens:true}); }
       catch (e) { if (!(e instanceof IDLens.ScanError)) throw e; problem = e; }
     }
-    paint(text);
+    paint(text,model);
     locate();
     $('size').textContent = bytes(new Blob([text]).size);
-    $('status').className = model ? 'ok' : empty ? '' : 'bad';
+    $('status').className = 'status ' + (model ? 'ok' : empty ? '' : 'bad');
     $('status').textContent = t(model ? 'valid' : empty ? 'empty' : 'invalid');
     $('clear').disabled = $('copy-source').disabled = !text;
     $('format').disabled = $('report').disabled = !model;
@@ -362,19 +396,23 @@
   }
   function help() {
     const sections = [];
-    for (let i=1;i<=4;i++) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
+    for (const i of [1,2,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
     modal(t('help'),...sections);
+  }
+  async function readFile(file) {
+    if (file.size > limits.chars*4) throw Error('INPUT_LIMIT');
+    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if (text.length > limits.chars) throw Error('INPUT_LIMIT');
+    return text;
   }
   async function fileInput(file) {
     if (!file) return;
     const id = ++serial;
-    if (file.size > limits.chars*4) return toast(t('INPUT_LIMIT'));
     try {
-      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      const text = await readFile(file);
       if (id !== serial) return;
-      if (text.length > limits.chars) return toast(t('INPUT_LIMIT'));
       load(text,file.name);
-    } catch { if (id === serial) toast(t('fileError')); }
+    } catch (e) { if (id === serial) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError')); }
   }
 
   let feed, requests = [], search;
@@ -394,7 +432,8 @@
           const text = await req.content(limits.chars);
           if (id !== serial || !dialog.open || !requests.includes(req)) return;
           dialog.close();
-          load(text,req.name);
+          if (comparing) diffView.receive(text,req.name);
+          else load(text,req.name);
         } catch (e) {
           if (id === serial) note.textContent = t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'NO_BODY');
         } finally { b.disabled = false; }
@@ -419,7 +458,7 @@
     search.setAttribute('aria-label',t('filters'));
     search.addEventListener('input',showRequests);
     row.append(search,button(t('refresh'),refreshRequests),button(t('clearList'),()=>feed.clear()));
-    const note = node('p','',t('networkHelp'));
+    const note = node('p','',t(comparing ? 'networkDiffHelp' : 'networkHelp'));
     note.id = 'network-info';
     note.setAttribute('role','status');
     const rows = node('div');
@@ -432,6 +471,28 @@
     $('samples').setAttribute('aria-expanded','false');
     $('sample-menu').hidden = true;
   }
+  const diffView = window.IDDiffUI({
+    $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
+    modal, dialog, copy, toast, syncAddress,
+    inspected: () => ({text:source.value, name:$('input-title').textContent, slug:inspectSlug})
+  });
+  function switchMode(next, initialCase) {
+    if (!starting && comparing === next) return;
+    comparing = next;
+    hideMenu();
+    $('mode-inspect').setAttribute('aria-pressed',String(!next));
+    $('mode-diff').setAttribute('aria-pressed',String(next));
+    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = next;
+    $('diff-actions').hidden = $('diff-workspace').hidden = !next;
+    if (next && compare) compare.hidden = true;
+    localize();
+    if (next) diffView.show(initialCase);
+    else if (!starting) scan();
+    starting = false;
+    syncAddress();
+  }
+  $('mode-inspect').onclick = ()=>switchMode(false);
+  $('mode-diff').onclick = ()=>switchMode(true);
   $('samples').addEventListener('click',()=>{
     const open = $('sample-menu').hidden;
     $('sample-menu').hidden = !open;
@@ -447,22 +508,31 @@
   $('close').onclick = ()=>dialog.close();
   dialog.addEventListener('close',()=>{
     serial++;
-    $('dialog-body').replaceChildren();
+    if (!dialog.open) $('dialog-body').replaceChildren();
   });
   $('open').onclick = ()=>$('file').click();
   $('file').onchange = () => { fileInput($('file').files[0]); $('file').value = ''; };
+  function hideDrops() {
+    document.querySelectorAll('.drop').forEach(drop=>{ drop.hidden = true; });
+  }
   document.addEventListener('dragover',e=>{
     if (e.dataTransfer.types.includes('Files')) {
       e.preventDefault();
-      if (!dialog.open) $('drop').hidden = false;
+      const active = comparing ? e.target.closest('[data-side]')?.querySelector('.drop') : $('drop');
+      document.querySelectorAll('.drop').forEach(drop=>{ drop.hidden = dialog.open || active !== drop; });
     }
   });
-  document.addEventListener('dragleave',e=>{ if (!e.relatedTarget) $('drop').hidden = true; });
+  document.addEventListener('dragleave',e=>{ if (!e.relatedTarget) hideDrops(); });
   document.addEventListener('drop',e=>{
-    $('drop').hidden = true;
+    hideDrops();
     if (!e.dataTransfer.files.length) return;
     e.preventDefault();
-    if (!dialog.open) fileInput(e.dataTransfer.files[0]);
+    if (dialog.open) return;
+    if (comparing) {
+      const side = e.target.closest('[data-side]')?.dataset.side;
+      if (side) diffView.file(side,e.dataTransfer.files[0]);
+      else toast(t('selectSide'));
+    } else fileInput(e.dataTransfer.files[0]);
   });
   $('format').onclick = ()=>{
     try { load(format(source.value),$('input-title').textContent,!$('sample-label').hidden); }
@@ -475,23 +545,21 @@
   $('theme').onclick = ()=>{dark = !dark;theme();};
   $('lang').onclick = ()=>{
     lang = 1-lang;
-    if (demo) {
-      const hash = examples.some(item => '#'+item.slug === location.hash) ? location.hash : '';
-      history.replaceState(null, '', '?lang=' + (lang ? 'zh' : 'en') + hash);
-    }
+    explicitLang = true;
     localize();
-    scan();
+    if (comparing) diffView.show();
+    else scan();
+    syncAddress();
   };
   source.oninput = ()=>{
     serial++;
+    inspectSlug = '';
+    syncAddress();
     $('sample-label').hidden = true;
     $('input-title').textContent = $('input-title').title = t('edited');
     pending();
     timer = setTimeout(scan,130);
   };
-  source.addEventListener('scroll',scrollCode);
-  source.addEventListener('selectionchange',locate);
-  new ResizeObserver(syncMirror).observe(source);
   document.querySelectorAll('[data-icon]').forEach(i=>i.append(icon(i.dataset.icon)));
   localize();
   theme();
@@ -506,7 +574,13 @@
     });
     refreshRequests();
   }
-  const selectedCase = () => Math.max(0,examples.findIndex(item => '#'+item.slug === location.hash));
-  loadExample(selectedCase());
-  if (demo) window.addEventListener('hashchange',()=>loadExample(selectedCase()));
+  const selectedCase = cases => cases.findIndex(item => '#'+item.slug === location.hash);
+  loadExample(Math.max(0,selectedCase(examples)));
+  switchMode(params.get('mode') === 'diff', Math.max(0,selectedCase(IDDiffCases)));
+  if (demo) window.addEventListener('hashchange',()=>{
+    const i = selectedCase(comparing ? IDDiffCases : examples);
+    if (i < 0) return syncAddress();
+    if (comparing) diffView.example(i);
+    else loadExample(i);
+  });
 })();

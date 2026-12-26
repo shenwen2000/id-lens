@@ -29,29 +29,44 @@ const samples = catalog.map(({slug,en,zh})=>{
   if (!/^[a-z0-9-]+$/.test(slug)) throw Error('Invalid case slug');
   return {slug,en,zh,raw:read('cases/'+slug+'.json').toString('utf8').trim()};
 });
-const bundled = JSON.stringify(samples,null,2).replaceAll('<','\\u003c');
-snapshot('extension/cases.js','// Generated from cases/ by npm run build.\nglobalThis.IDCases = '+bundled+';\n');
+const pairs = JSON.parse(read('cases/after/catalog.json'));
+const diffSamples = pairs.map(({slug,en,zh,fromInspector})=>{
+  if (!/^[a-z0-9-]+$/.test(slug)) throw Error('Invalid comparison slug');
+  const file = slug + '.json';
+  const before = read((fromInspector ? 'cases/' : 'cases/before/')+file).toString('utf8').trim();
+  const after = read('cases/after/'+file).toString('utf8').trim();
+  return {slug,en,zh,before,after};
+});
+const embed = value => JSON.stringify(value,null,2).replaceAll('<','\\u003c');
+snapshot('extension/cases.js','// Generated from cases/ by npm run build.\n' +
+  'globalThis.IDCases = '+embed(samples)+';\n' +
+  'globalThis.IDDiffCases = '+embed(diffSamples)+';\n');
+if (process.argv.includes('--examples')) process.exit(0);
 
 // The offline file is the same panel with its local resources embedded.
 const logo = 'data:image/svg+xml;base64,'+read('extension/icons/lens.svg').toString('base64');
 const scripts = [];
+const scriptNames = [];
 const offline = ext('panel.html')
   .replaceAll('icons/lens.svg',logo)
   .replace('<link rel="stylesheet" href="panel.css">',()=>'<style>\n'+ext('panel.css')+'\n</style>')
   .replace(/^  <script defer src="([\w.-]+)"><\/script>\r?\n/gm,(_,file)=>{
+    scriptNames.push(file);
     const source = ext(file);
     if (/<\/script/i.test(source)) throw Error('Unexpected closing script tag in '+file);
     scripts.push(source);
     return '';
   })
   .replace('</body>',()=>'<script>\n'+scripts.join('\n')+'\n</script>\n</body>');
-if (scripts.length !== 5 || /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
+const requiredScripts = ['analyzer.js','network.js','strings.js','cases.js','diff-ui.js','panel.js'];
+if (scripts.length !== requiredScripts.length || !requiredScripts.every(s=>scriptNames.includes(s)) ||
+    /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
 const results = JSON.parse(read('compat/results.json'));
 require('../compat/check.cjs').verify(results);
 const paired = Object.keys(results.fields).join(' ');
 const demo = offline
   .replace('<title>', [
-    '<meta name="description" content="Find 64-bit IDs that collide in JavaScript. Inspect raw JSON locally with ID Lens.">',
+    '<meta name="description" content="Compare two JSON payloads by field path and find 64-bit IDs that collide in JavaScript. ID Lens runs locally.">',
     '<meta name="referrer" content="no-referrer">',
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">',
     '<title>'
@@ -109,17 +124,23 @@ function archive(entries) {
 }
 
 const files = ['manifest.json','action.js','devtools.html','devtools.js',
-  'analyzer.js','network.js','strings.js','cases.js','panel.html','panel.css','panel.js',
+  ...requiredScripts,'panel.html','panel.css',
   'icons/lens.svg','icons/16.png','icons/32.png','icons/48.png','icons/128.png'];
-write('id-lens-extension-v'+version+'.zip',archive(files.map(f=>[f,read('extension/'+f)])));
+write('id-lens-extension-v'+version+'.zip',archive([
+  ...files.map(f=>[f,read('extension/'+f)]), ['LICENSE',read('LICENSE')]
+]));
 
 const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
   'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs','test/compat.test.cjs',
+  'test/diff.test.cjs',
   'compat/README.md','compat/check.cjs','compat/javascript.cjs','compat/python.py',
   'compat/page.html','compat/probes.json','compat/results.json','docs/compare/index.html',
   'README.md','README.zh-CN.md','LICENSE','.gitignore','.gitattributes','docs/preview.png',
+  'docs/diff.png','docs/diff.md','CHANGELOG.md','extension/analyzer.d.ts',
   'CONTRIBUTING.md','ROADMAP.md','docs/index.html','docs/cover.svg','docs/.nojekyll',
   '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/case.md',
   'cases/catalog.json',...samples.map(s=>'cases/'+s.slug+'.json'),
+  'cases/after/catalog.json',...pairs.map(s=>'cases/after/'+s.slug+'.json'),
+  ...pairs.filter(s=>!s.fromInspector).map(s=>'cases/before/'+s.slug+'.json'),
   ...files.map(f=>'extension/'+f)];
 write('id-lens-source-v'+version+'.zip',archive(source.map(f=>['id-lens/'+f,read(f)])));

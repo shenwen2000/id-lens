@@ -1,15 +1,16 @@
 {
   "name": "id-lens",
-  "version": "0.1.0",
-  "description": "Detect unsafe integer collisions and rounding in raw JSON before JavaScript loses digits.",
+  "version": "0.2.0",
+  "description": "Compare integer fields in two JSON documents and catch 64-bit ID collisions before JavaScript loses digits.",
   "license": "MIT",
   "homepage": "https://shenwen2000.github.io/id-lens/",
   "repository": { "type": "git", "url": "git+https://github.com/shenwen2000/id-lens.git" },
   "bugs": { "url": "https://github.com/shenwen2000/id-lens/issues" },
-  "keywords": ["json", "bigint", "precision", "devtools", "cli", "int64"],
+  "keywords": ["json", "json-diff", "bigint", "precision", "devtools", "cli", "int64"],
   "main": "extension/analyzer.js",
+  "types": "extension/analyzer.d.ts",
   "bin": { "id-lens": "bin/id-lens.cjs" },
-  "files": ["bin", "extension/analyzer.js", "README.md", "LICENSE"],
+  "files": ["bin", "extension/analyzer.js", "extension/analyzer.d.ts", "README.md", "LICENSE"],
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.cjs"

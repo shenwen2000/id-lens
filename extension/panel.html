@@ -11,6 +11,7 @@
   <script defer src="network.js"></script>
   <script defer src="strings.js"></script>
   <script defer src="cases.js"></script>
+  <script defer src="diff-ui.js"></script>
   <script defer src="panel.js"></script>
 </head>
 <body>
@@ -28,7 +29,11 @@
 
   <main class="frame">
     <div class="toolbar">
-      <div class="row">
+      <div class="row tools">
+        <div class="modes" role="group" data-tip="modes">
+          <button id="mode-inspect" aria-pressed="true" aria-controls="inspect-workspace"><i data-icon="inspect"></i><span data-t="inspect"></span></button>
+          <button id="mode-diff" aria-pressed="false" aria-controls="diff-workspace"><i data-icon="split"></i><span data-t="diffMode"></span></button>
+        </div>
         <button id="network" hidden><i data-icon="network"></i><span data-t="network"></span><span id="requests">0</span></button>
         <button id="open"><i data-icon="folder"></i><span data-t="open"></span></button>
         <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
@@ -37,12 +42,16 @@
           <div id="sample-menu" class="menu" hidden></div>
         </div>
       </div>
-      <div class="row actions">
+      <div class="row actions" id="inspect-actions">
         <button id="report" disabled><i data-icon="copy"></i><span data-t="report"></span></button>
         <button id="quote" class="primary" disabled><i data-icon="quote"></i><span data-t="quote"></span></button>
       </div>
+      <div class="row actions" id="diff-actions" hidden>
+        <button id="diff-report" data-tip="diffReportTip" disabled><i data-icon="copy"></i><span data-t="diffReport"></span></button>
+        <button id="simulate" class="primary" data-tip="simulateTip" disabled><i data-icon="run"></i><span data-t="simulate"></span></button>
+      </div>
     </div>
-    <div class="workspace">
+    <div class="workspace" id="inspect-workspace">
       <section class="source" aria-labelledby="input-title">
         <div class="bar">
           <i data-icon="braces" class="orange"></i>
@@ -59,11 +68,11 @@
             <pre aria-hidden="true" id="mirror"></pre>
             <textarea wrap="off" id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON" dir="ltr"></textarea>
           </div>
-          <div id="drop" hidden data-t="drop"></div>
+          <div class="drop" id="drop" hidden data-t="drop"></div>
         </div>
         <div class="foot">
-          <span id="status"></span><span class="gap"></span>
-          <span id="location"></span><span class="dot"></span><span id="size"></span>
+          <span id="status" class="status"></span><span class="gap"></span>
+          <span id="location" class="cursor-pos"></span><span class="dot"></span><span id="size"></span>
         </div>
       </section>
 
@@ -75,6 +84,69 @@
           <span id="summary" role="status"></span>
         </div>
         <div class="finding-list" id="list"></div>
+      </section>
+    </div>
+    <div id="diff-workspace" hidden>
+      <div class="pair">
+        <section class="source" data-side="before" aria-labelledby="before-title">
+          <div class="bar">
+            <i data-icon="braces" class="orange"></i>
+            <h2 id="before-title" data-t="before"></h2>
+            <span class="source-name" id="before-name" dir="auto"></span>
+            <span class="gap"></span>
+            <button class="quiet" id="use-inspected" data-tip="useInspectedTip"><i data-icon="import"></i><span data-t="useInspected"></span></button>
+            <button class="quiet file-action" id="open-before" data-tip="openBefore"><i data-icon="folder"></i><span data-t="open"></span></button>
+            <input type="file" id="file-before" accept=".json,.txt,application/json,text/plain" hidden>
+            <button class="quiet icon" id="clear-before" data-tip="clearBefore"><i data-icon="trash"></i></button>
+          </div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"><pre>1</pre></div>
+            <div class="codebox">
+              <pre aria-hidden="true"></pre>
+              <textarea id="before" aria-labelledby="before-title" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" dir="ltr"></textarea>
+            </div>
+            <div class="drop" hidden data-t="drop"></div>
+          </div>
+          <div class="foot">
+            <span id="before-status" class="status"></span><span class="gap"></span>
+            <span class="cursor-pos"></span><span class="dot"></span><span id="before-size"></span>
+          </div>
+        </section>
+        <section class="source" data-side="after" aria-labelledby="after-title">
+          <div class="bar">
+            <i data-icon="braces" class="orange"></i>
+            <h2 id="after-title" data-t="after"></h2>
+            <span class="source-name" id="after-name" dir="auto"></span>
+            <span class="gap"></span>
+            <button class="quiet file-action" id="open-after" data-tip="openAfter"><i data-icon="folder"></i><span data-t="open"></span></button>
+            <input type="file" id="file-after" accept=".json,.txt,application/json,text/plain" hidden>
+            <button class="quiet icon" id="clear-after" data-tip="clearAfter"><i data-icon="trash"></i></button>
+          </div>
+          <div class="editor">
+            <div class="gutter" aria-hidden="true"><pre>1</pre></div>
+            <div class="codebox">
+              <pre aria-hidden="true"></pre>
+              <textarea id="after" aria-labelledby="after-title" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" dir="ltr"></textarea>
+            </div>
+            <div class="drop" hidden data-t="drop"></div>
+          </div>
+          <div class="foot">
+            <span id="after-status" class="status"></span><span class="gap"></span>
+            <span class="cursor-pos"></span><span class="dot"></span><span id="after-size"></span>
+          </div>
+        </section>
+      </div>
+      <section class="results" aria-labelledby="diff-title">
+        <div class="results-head">
+          <h2 id="diff-title" data-t="diffTitle"></h2>
+          <span id="diff-count" hidden></span>
+          <span id="diff-summary" role="status"></span>
+          <span class="gap"></span>
+          <button id="diff-first" class="quiet" hidden><span data-t="firstChange"></span><code dir="ltr"></code><i data-icon="locate"></i></button>
+        </div>
+        <div id="diff-kinds" role="group" data-tip="filterChanges" hidden></div>
+        <div id="diff-list" class="finding-list"></div>
+        <p id="diff-note" hidden></p>
       </section>
     </div>
   </main>

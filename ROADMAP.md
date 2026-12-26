@@ -4,15 +4,21 @@
 
 ID Lens starts with raw JSON because once a parser has rounded a number the original digits can be gone. The long-term building block is a shared library of small, reproducible cases that can be tested across parsers. The inspector, CLI and browser extension use that same evidence.
 
-## Available in 0.1
+## Available in 0.2
+
+- [Compare two documents](https://shenwen2000.github.io/id-lens/?mode=diff#orders) in the browser, DevTools or offline. Jump from a changed field to both raw tokens, or simulate JavaScript serialization on a copy.
+- Run `--diff BEFORE AFTER --json` in CI or use the [typed Node API](docs/diff.md#node-api). The report separates changed values, type changes, additions, removals, overflow and matches with JavaScript rounding.
+- Share [four reproducible examples](cases/after/catalog.json) and check [the comparison rules](docs/diff.md) before interpreting the output.
+
+## Available since 0.1
 
 - Original digits, field paths and line numbers for collisions, rounding, overflow and unsafe integers.
 - A [browser demo](https://shenwen2000.github.io/id-lens/), DevTools panel, offline file and CLI with machine-readable results.
 - [Seven public fixtures](cases/catalog.json) covering identifiers, timestamps, numeric notation and safe counterexamples.
 
-## New on main
+## Parser compatibility
 
-The [parser comparison](https://shenwen2000.github.io/id-lens/compare/#repeat) runs seven shared fixtures through JavaScript and Python. The [replay commands](compat/) check types, stored values, printed differences and distinct key counts. The Pages site shows saved results. The downloadable v0.1.0 inspector checks JavaScript only.
+The [parser comparison](https://shenwen2000.github.io/id-lens/compare/#repeat) runs seven shared fixtures through JavaScript and Python. The [replay commands](compat/) check types, stored values, printed differences and distinct key counts. The Pages site shows saved results. The downloadable tools process your own data locally in JavaScript.
 
 ## Next proposals
 
@@ -21,7 +27,6 @@ These are design proposals, with acceptance criteria for deciding when they are 
 | Problem | Smallest useful change | Acceptance test |
 | --- | --- | --- |
 | Two unrelated fields happen to collide | Optional path scope such as `$.orders[*].id` | The two orders still collide. An unrelated cursor is excluded. Default whole-document results stay unchanged. |
-| A developer cannot tell at which step digits changed | Compare an original response with a reserialized payload | A report points to the first changed path and distinguishes rounding from removal or a type change. |
 | A log has one JSON record per line | Stream JSON Lines through the CLI | Report original line numbers and bound memory per record. State explicitly whether cross-line collisions are checked. |
 | Different clients use different decoders | Add a Go adapter to the [comparison suite](compat/) | Read each raw fixture with the default decoder and with `UseNumber`. Explain which values are compared as text and which as numbers. |
 
@@ -29,7 +34,7 @@ These are design proposals, with acceptance criteria for deciding when they are 
 
 - Add a negative 64-bit ID case with a neighboring number that collides.
 - Add a quoted counterexample for a timestamp so a reader can compare numeric and string APIs.
-- Test jumps to source paths that include escaped property names and non-Latin characters in the UI.
+- Contribute a before-and-after migration example with escaped property names and a lossless control.
 
 ## How to influence priorities
 

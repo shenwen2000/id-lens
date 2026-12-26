@@ -4,7 +4,7 @@
 
   const limits = Object.freeze({
     chars: 2 * 1024 * 1024, tokens: 250000, depth: 128,
-    unsafe: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
+    unsafe: 10000, changes: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
   });
 
   class ScanError extends Error {
@@ -40,6 +40,12 @@
   }
 
   function analyze(text, options = {}) {
+    return scan(text, options);
+  }
+
+  // In comparison mode, index the original values in source order instead of
+  // building collision groups. Both modes share validation and token limits.
+  function scan(text, options, index) {
     if (typeof text !== 'string') throw new TypeError('Expected raw JSON text');
     if (text.length > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
     const tokens = options.tokens ? [] : null;
@@ -72,7 +78,7 @@
       const matched = string.exec(text);
       if (!matched) error(isKey ? 'EXPECTED_KEY' : 'BAD_STRING');
       take(isKey ? 'key' : 'string', matched[0].length);
-      if (isKey) return JSON.parse(matched[0]);
+      if (isKey || index) return JSON.parse(matched[0]);
     }
     function readNumber(path) {
       number.lastIndex = pos;
@@ -84,15 +90,16 @@
       if (/[.0-9eE]/.test(text[pos] || '')) error('BAD_NUMBER');
       stats.numbers++;
       const value = Number(raw);
-      if (Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
+      if (!index && Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
         stats.integers++;
         return;
       }
       const key = integerKey(raw);
-      if (key === null) return;
+      if (key === null) return null;
       stats.integers++;
-      if (Number.isSafeInteger(value)) return;
+      if (Number.isSafeInteger(value)) return key;
       if (++stats.unsafe > limits.unsafe) error('UNSAFE_LIMIT', start);
+      if (index) return key;
       pathChars += path.length;
       if (pathChars > limits.totalPaths) error('PATH_LIMIT', start);
       let group = groups.get(value);
@@ -121,14 +128,29 @@
       if (path.length > limits.pathLength) error('PATH_LIMIT');
       space();
       const ch = text[pos];
-      if (ch === '"') { readString(false); return; }
-      if (ch === '-' || (ch >= '0' && ch <= '9')) { readNumber(path); return; }
-      if (ch !== '[' && ch !== '{') {
+      const entry = index && { line, column: pos - lineStart + 1, start: pos, key: null };
+      if (entry) index(path, entry);
+      if (ch === '"') {
+        const value = readString(false);
+        if (entry) {
+          entry.type = 'string';
+          if (/^-?[0-9]+$/.test(value)) entry.key = value;
+        }
+      } else if (ch === '-' || (ch >= '0' && ch <= '9')) {
+        const key = readNumber(path);
+        if (entry) { entry.type = 'number'; entry.key = key; }
+      } else if (ch === '[' || ch === '{') {
+        if (entry) entry.type = ch === '[' ? 'array' : 'object';
+        readContainer(path, depth, ch);
+      } else {
         const literal = ch === 't' ? 'true' : ch === 'f' ? 'false' : ch === 'n' ? 'null' : '';
         if (!literal || !text.startsWith(literal, pos)) error('EXPECTED_VALUE');
+        if (entry) entry.type = ch === 'n' ? 'null' : 'boolean';
         take('literal', literal.length);
-        return;
       }
+      if (entry) entry.end = pos;
+    }
+    function readContainer(path, depth, ch) {
       const object = ch === '{', close = object ? '}' : ']';
       const seen = object ? new Set() : null;
       take('open');
@@ -157,6 +179,7 @@
     readValue('$', 0);
     space();
     if (pos !== text.length) error('EXTRA_TEXT');
+    if (index) return;
 
     const findings = [];
     for (const group of groups.values()) {
@@ -168,6 +191,72 @@
     const order = { collision: 0, overflow: 1, rounded: 2, display: 3, unsafe: 4 };
     findings.sort((a, b) => order[a.kind] - order[b.kind]);
     return tokens ? { stats, findings, tokens } : { stats, findings };
+  }
+
+  // Never copy a container or an unrelated string into the comparison report.
+  function snapshot(text, entry) {
+    if (!entry) return null;
+    const { type, key, line, column, start, end } = entry;
+    const hide = type === 'object' || type === 'array' || (type === 'string' && key === null);
+    return { type, raw: hide ? null : text.slice(start, end), line, column, start, end };
+  }
+
+  function changeKind(beforeText, before, after) {
+    if (!before) return 'added';
+    if (!after) return 'removed';
+    if (before.type === after.type && before.key === after.key) return null;
+    // Compare to the shortest decimal JSON would write, not the full binary64
+    // integer. Both may differ from the original, and from one another.
+    if (before.type === 'number' && before.key !== null) {
+      const number = Number(beforeText.slice(before.start, before.end));
+      if (!Number.isFinite(number) && after.type === 'null') return 'overflow';
+      if (Number.isFinite(number) && after.type === 'number' &&
+          integerKey(String(number)) === after.key) return 'rounded';
+    }
+    return before.type === after.type ? 'changed' : 'type';
+  }
+
+  function diff(beforeText, afterText) {
+    // Map insertion order preserves the original paths (including containers)
+    // followed by new paths. A replaced container can also lose integer children.
+    const pairs = new Map();
+    let pathChars = 0;
+    function collect(text, side) {
+      try {
+        scan(text, {}, (path, entry) => {
+          let pair = pairs.get(path);
+          if (!pair) {
+            pathChars += path.length;
+            if (pathChars > limits.totalPaths) throw new ScanError('PATH_LIMIT', text, entry.start);
+            pair = { before: null, after: null };
+            pairs.set(path, pair);
+          }
+          pair[side] = entry;
+        });
+      } catch (error) {
+        if (error instanceof ScanError) error.side = side;
+        throw error;
+      }
+    }
+    collect(beforeText, 'before');
+    collect(afterText, 'after');
+    const stats = { compared: 0, changes: 0, rounded: 0, overflow: 0, type: 0, changed: 0, removed: 0, added: 0 };
+    const changes = [];
+    for (const [path, { before, after }] of pairs) {
+      if (before?.key == null && after?.key == null) continue;
+      stats.compared++;
+      const kind = changeKind(beforeText, before, after);
+      if (!kind) continue;
+      if (changes.length >= limits.changes) {
+        const error = new ScanError('CHANGE_LIMIT', after ? afterText : beforeText, (after || before).start);
+        error.side = after ? 'after' : 'before';
+        throw error;
+      }
+      stats[kind]++;
+      stats.changes++;
+      changes.push({ path, kind, before: snapshot(beforeText, before), after: snapshot(afterText, after) });
+    }
+    return { stats, changes };
   }
 
   // Only insert quotes. No parse/stringify round trip that could alter adjacent fields.
@@ -203,7 +292,7 @@
     return out.join('');
   }
 
-  const api = Object.freeze({ limits, analyze, quoteUnsafe, format, ScanError });
+  const api = Object.freeze({ limits, analyze, diff, quoteUnsafe, format, ScanError });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IDLens = api;
 })(globalThis);

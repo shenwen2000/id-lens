@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "orders", "en": "Order IDs after JSON.stringify", "zh": "订单 ID 重新序列化",
+    "fromInspector": true, "roundTrip": true, "compared": 5,
+    "expected": [
+      ["$.orders[1].id", "rounded"],
+      ["$.next_cursor", "rounded"]
+    ]
+  },
+  {
+    "slug": "migration", "en": "API schema migration", "zh": "接口字段迁移",
+    "compared": 5,
+    "expected": [
+      ["$.account.id", "type"],
+      ["$.account.credits", "changed"],
+      ["$.account.revision", "removed"],
+      ["$.account.sync_id", "added"]
+    ]
+  },
+  {
+    "slug": "overflow", "en": "Overflow becomes null", "zh": "溢出变成 null",
+    "roundTrip": true, "compared": 2,
+    "expected": [["$.sensor.sequence", "overflow"]]
+  },
+  {
+    "slug": "strings", "en": "String IDs stay distinct", "zh": "字符串 ID 保持不变",
+    "fromInspector": true, "compared": 3,
+    "expected": []
+  }
+]
