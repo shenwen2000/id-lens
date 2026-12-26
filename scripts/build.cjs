@@ -12,8 +12,22 @@ const write = (name,data) => {
   fs.writeFileSync(path.join(target,name),data);
   console.log('dist/'+name);
 };
+function snapshot(name,body) {
+  if (process.argv.includes('--check')) {
+    if (read(name).toString('utf8') !== body) throw Error(name+' is stale. Run npm run build.');
+  } else fs.writeFileSync(path.join(root,name),body);
+}
 fs.mkdirSync(target,{recursive:true});
 if (JSON.parse(ext('manifest.json')).version !== version) throw Error('Manifest version does not match package.json');
+
+// Read fixtures as text. Parsing their numbers here would destroy the evidence.
+const catalog = JSON.parse(read('cases/catalog.json'));
+const samples = catalog.map(({slug,en,zh})=>{
+  if (!/^[a-z0-9-]+$/.test(slug)) throw Error('Invalid case slug');
+  return {slug,en,zh,raw:read('cases/'+slug+'.json').toString('utf8').trim()};
+});
+const bundled = JSON.stringify(samples,null,2).replaceAll('<','\\u003c');
+snapshot('extension/cases.js','// Generated from cases/ by npm run build.\nglobalThis.IDCases = '+bundled+';\n');
 
 // The offline file is the same panel with its local resources embedded.
 const logo = 'data:image/svg+xml;base64,'+read('extension/icons/lens.svg').toString('base64');
@@ -21,14 +35,27 @@ const scripts = [];
 const offline = ext('panel.html')
   .replaceAll('icons/lens.svg',logo)
   .replace('<link rel="stylesheet" href="panel.css">',()=>'<style>\n'+ext('panel.css')+'\n</style>')
-  .replace(/<script defer src="([\w.-]+)"><\/script>/g,(_,file)=>{
+  .replace(/^  <script defer src="([\w.-]+)"><\/script>\r?\n/gm,(_,file)=>{
     const source = ext(file);
     if (/<\/script/i.test(source)) throw Error('Unexpected closing script tag in '+file);
     scripts.push(source);
     return '';
   })
   .replace('</body>',()=>'<script>\n'+scripts.join('\n')+'\n</script>\n</body>');
-if (scripts.length !== 4 || /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
+if (scripts.length !== 5 || /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
+const demo = offline
+  .replace('<title>', [
+    '<meta name="description" content="Find 64-bit IDs that collide in JavaScript. Inspect raw JSON locally with ID Lens.">',
+    '<meta name="referrer" content="no-referrer">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">',
+    '<title>'
+  ].join('\n  '))
+  .replace('<span class="local">','<a id="demo-repo" href="https://github.com/shenwen2000/id-lens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>\n      <span class="local">');
+snapshot('docs/index.html',demo);
+if (process.argv.includes('--check')) {
+  console.log('Generated examples and Pages demo are current.');
+  process.exit(0);
+}
 write('ID-Lens.html',offline);
 
 // Small, deterministic ZIP32 archives. Fixed 1980-01-01 timestamp, UTF-8, no file extras.
@@ -67,12 +94,15 @@ function archive(entries) {
 }
 
 const files = ['manifest.json','action.js','devtools.html','devtools.js',
-  'analyzer.js','network.js','strings.js','panel.html','panel.css','panel.js',
+  'analyzer.js','network.js','strings.js','cases.js','panel.html','panel.css','panel.js',
   'icons/lens.svg','icons/16.png','icons/32.png','icons/48.png','icons/128.png'];
 write('id-lens-extension-v'+version+'.zip',archive(files.map(f=>[f,read('extension/'+f)])));
 
 const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
-  'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs',
-  'README.md','README.zh-CN.md','LICENSE','.gitignore','docs/preview.png',
+  'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs',
+  'README.md','README.zh-CN.md','LICENSE','.gitignore','.gitattributes','docs/preview.png',
+  'CONTRIBUTING.md','ROADMAP.md','docs/index.html','docs/cover.svg','docs/.nojekyll',
+  '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/case.md',
+  'cases/catalog.json',...samples.map(s=>'cases/'+s.slug+'.json'),
   ...files.map(f=>'extension/'+f)];
 write('id-lens-source-v'+version+'.zip',archive(source.map(f=>['id-lens/'+f,read(f)])));

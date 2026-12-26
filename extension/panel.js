@@ -3,13 +3,8 @@
   const { analyze, quoteUnsafe, format, limits } = window.IDLens;
   const $ = id => document.getElementById(id);
   const source = $('source'), dialog = $('dialog'), list = $('list');
-  const examples = [
-    ['orders.json', '{"orders":[{"id":9007199254740992,"status":"paid","total":48},{"id":9007199254740993,"status":"pending","total":72}],"next_cursor":730027840032501799}'],
-    ['events.json', '{"event":"checkout","timestamp_ns":1735689600000000001,"retry":false}'],
-    ['integers.json', '{"power_of_two":9007199254740992,"display_changes":1000000000000000128,"safe":9007199254740991}'],
-    ['string-ids.json', '{"orders":[{"id":"9007199254740992"},{"id":"9007199254740993"}],"count":2}'],
-    ['science.json', '{"measurements":[9.007199254740992e15,9007199254740993.00,1e400],"fraction":0.333}']
-  ];
+  const examples = window.IDCases;
+  const demo = document.getElementById('demo-repo');
   const paths = {
     shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
     help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
@@ -55,7 +50,8 @@
     el.title = name;
     el.setAttribute('aria-label',name);
   }
-  let lang = /^zh/i.test(navigator.language) ? 1 : 0;
+  const preferred = new URLSearchParams(location.search).get('lang');
+  let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
   const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
   let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   function theme() {
@@ -70,8 +66,8 @@
     $('lang').textContent = lang ? 'EN' : '中文';
     label($('lang'),lang ? 'English' : '简体中文');
     source.placeholder = t('paste');
-    $('sample-menu').replaceChildren(...examples.map((_,i) =>
-      button(t('sample'+i),() => loadExample(i),'','braces')));
+    $('sample-menu').replaceChildren(...examples.map((example,i) =>
+      button(lang ? example.zh : example.en,() => loadExample(i),'','braces')));
   }
   let model, problem, timer, toastTimer, serial = 0, rendered = 0;
   function toast(message) {
@@ -100,7 +96,12 @@
       area.select();
     }
   }
-  function loadExample(i) { load(format(examples[i][1]),examples[i][0],true); }
+  function loadExample(i) {
+    const { raw, slug } = examples[i];
+    load(format(raw),slug+'.json',true);
+    // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
+    if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
+  }
   function load(text, name, example = false) {
     serial++;
     source.value = text;
@@ -487,5 +488,7 @@
     });
     refreshRequests();
   }
-  loadExample(0);
+  const selectedCase = () => Math.max(0,examples.findIndex(item => '#'+item.slug === location.hash));
+  loadExample(selectedCase());
+  if (demo) window.addEventListener('hashchange',()=>loadExample(selectedCase()));
 })();

@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "description": "Detect unsafe integer collisions and rounding in raw JSON before JavaScript loses digits.",
   "license": "MIT",
+  "homepage": "https://shenwen2000.github.io/id-lens/",
+  "repository": { "type": "git", "url": "git+https://github.com/shenwen2000/id-lens.git" },
+  "bugs": { "url": "https://github.com/shenwen2000/id-lens/issues" },
+  "keywords": ["json", "bigint", "precision", "devtools", "cli", "int64"],
   "main": "extension/analyzer.js",
   "bin": { "id-lens": "bin/id-lens.cjs" },
   "files": ["bin", "extension/analyzer.js", "README.md", "LICENSE"],
   "scripts": {
-    "test": "node --test test/*.test.cjs",
+    "test": "node --test",
     "build": "node scripts/build.cjs"
   },
   "engines": { "node": ">=22.2.0" }

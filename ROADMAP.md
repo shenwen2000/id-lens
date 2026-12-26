@@ -1,0 +1,32 @@
+# ID Lens roadmap
+
+**Goal** — make it easy to prove where an identifier or integer changed between an API, a JavaScript client and a stored payload.
+
+ID Lens starts with raw JSON because once a parser has rounded a number the original digits can be gone. The long-term building block is a shared library of small, reproducible cases that can be tested across parsers. The inspector, CLI and browser extension use that same evidence.
+
+## Available in 0.1
+
+- Original digits, field paths and line numbers for collisions, rounding, overflow and unsafe integers.
+- A [browser demo](https://shenwen2000.github.io/id-lens/), DevTools panel, offline file and CLI with machine-readable results.
+- [Seven public fixtures](cases/catalog.json) covering identifiers, timestamps, numeric notation and safe counterexamples.
+
+## Next proposals
+
+These are design proposals, with acceptance criteria for deciding when they are useful.
+
+| Problem | Smallest useful change | Acceptance test |
+| --- | --- | --- |
+| Two unrelated fields happen to collide | Optional path scope such as `$.orders[*].id` | The two orders still collide. An unrelated cursor is excluded. Default whole-document results stay unchanged. |
+| A developer cannot tell at which step digits changed | Compare an original response with a reserialized payload | A report points to the first changed path and distinguishes rounding from removal or a type change. |
+| A log has one JSON record per line | Stream JSON Lines through the CLI | Report original line numbers and bound memory per record. State explicitly whether cross-line collisions are checked. |
+| Product teams use more than one parser | Portable fixture format with exact inputs and expected outcomes, starting with JavaScript and Python | Two adapters can consume the same fixture and show their differences without converting values through a shared lossy parser. |
+
+## Small first contributions
+
+- Add a negative 64-bit ID case with a neighboring number that collides.
+- Add a quoted counterexample for a timestamp so a reader can compare numeric and string APIs.
+- Test jumps to source paths that include escaped property names and non-Latin characters in the UI.
+
+## How to influence priorities
+
+[Share a reproducible case](https://github.com/shenwen2000/id-lens/issues/new?template=case.md) with an invented payload, the producer, the consumer and the behavior you expected. Repeated reports from different projects and reproducible breakage guide the next release. The scanner should remain usable offline, with no required accounts or telemetry.

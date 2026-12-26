@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Find 64-bit IDs that collide in JavaScript. Inspect raw JSON locally with ID Lens.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>ID Lens · JSON precision inspector</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTMiIGZpbGw9IiNmNjUyMmMiLz4KICA8ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8Y2lyY2xlIGN4PSIyMSIgY3k9IjIxIiByPSIxMS44IiBzdHJva2Utd2lkdGg9IjQuMSIvPgogICAgPHBhdGggZD0ibTI5LjYgMjkuNiA4LjUgOC41IiBzdHJva2Utd2lkdGg9IjUiLz4KICAgIDxwYXRoIGQ9Ik0xNy43IDE3LjJ2Ny42bTYuNi03LjZ2Ny42IiBzdHJva2Utd2lkdGg9IjMuMiIvPgogIDwvZz4KPC9zdmc+Cg==">
+  <style>
+* { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8; --paper: #fff; --ink: #1a212f; --dim: #647084; --line: #dfe3ea;
+  --soft: #f1f3f6; --hover: #e9edf2; --shadow: 0 1px 3px #15244406, 0 3px 9px #15244403;
+  --warn: #ab5600; --warn-bg:#fff4df; --error: #c53c2e; --error-bg: #fff0ec;
+  --good: #087657; --good-bg:#def9ef; --accent: #e64620; --focus: #497dea;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10141c; --paper:#1a202b; --ink:#f2f5fb; --dim:#a8b4c8; --line:#303949;
+  --soft:#232b39; --hover:#333d4d; --shadow: none; --warn: #ffbf69; --warn-bg:#423121;
+  --error:#ff9181; --error-bg:#452b2e; --good:#66dcc0; --good-bg:#173931;
+  --accent: #ff815d; --focus:#89aeff;
+}
+body { margin: 0; color:var(--ink); background:var(--bg); }
+h1,h2,h3,p,pre { margin:0; }
+button,textarea,input { font: inherit; color: inherit; }
+button {
+  display:inline-flex; gap:8px; align-items:center; justify-content:center;
+  background: var(--paper); border:1px solid var(--line); padding:0 13px;
+  height:36px; font-size:13px; font-weight:550; cursor:pointer; border-radius:8px;
+  box-shadow:0 1px 2px #1c263209; transition:background .12s, border-color .12s;
+}
+button:hover:not(:disabled) { background:var(--soft); border-color:color-mix(in srgb,var(--ink) 22%,var(--line)); }
+button:active:not(:disabled) { transform:translateY(1px); }
+button:disabled { opacity:.46; box-shadow:none; cursor:default; }
+button.primary { color:white; background:#d94220; border-color:#c93c1c; box-shadow:0 1px 2px #ab321d21,inset 0 1px #fff2; }
+button.primary:hover:not(:disabled) { background:#bf3011; border-color:#b53314; }
+button.quiet { height:32px; padding:0 9px; border:none; background:transparent; box-shadow:none; color:var(--dim); }
+button.quiet:hover:not(:disabled) { color:var(--ink); background:var(--soft); }
+button.icon { width:32px; padding:0; flex-shrink:0; }
+button svg, i svg { width:16px; height:16px; flex-shrink:0; }
+i[data-icon] { display:inline-flex; align-items:center; justify-content:center; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset:2px; }
+[hidden] { display:none !important; }
+::selection { background:#3870c745; }
+code { font-family:var(--mono); overflow-wrap:anywhere; }
+.frame { width:100%; max-width:1440px; margin:auto; padding:0 clamp(18px, 3.2vw, 48px); }
+header { border-bottom:1px solid var(--line); background:var(--paper); }
+.head,.brand,.toolbar,.row,.bar,.foot,.results-head,.title-row,.local,.dialog-head,.place { display:flex; align-items:center; }
+.head { height:70px; gap:6px; }
+.brand { font-size:22px; font-weight:720; letter-spacing:-.9px; gap:10px; white-space:nowrap; }
+.tag { color:var(--dim); margin-left:13px; padding-left:19px; border-left:1px solid var(--line); font-size:13px; }
+.gap { flex:1; }
+#demo-repo { margin-right:10px; color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }
+#demo-repo:hover { color:var(--accent); text-decoration:underline; }
+.menu { max-height:min(62dvh,390px); overflow-y:auto; }
+@media (max-width:370px) { #demo-repo { font-size:12px; margin-right:2px; } }
+.local { font-size:12px; font-weight:500; gap:6px; color:var(--dim); padding-right:17px; margin-right:4px; border-right:1px solid var(--line); }
+.local svg { color:var(--good); }
+.head .icon svg { width:18px; height:18px; }
+.toolbar { margin:24px 0 17px; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.row { gap:8px; flex-wrap:wrap; }
+#requests,#count,.sample-label {
+  padding:1px 7px; font-size:12px; font-weight:600;
+  border-radius:6px; color:var(--dim); background:var(--soft);
+}
+#samples i:last-child svg { width:13px; }
+.menu-anchor { position:relative; }
+.menu {
+  position:absolute; top:calc(100% + 7px); left:0; background:var(--paper); z-index:4;
+  border:1px solid var(--line); padding:5px; border-radius:12px; width:230px;
+  box-shadow:0 9px 32px #1720361c;
+}
+.menu button { width:100%; justify-content:flex-start; border:0; box-shadow:none; }
+.menu button svg { color:var(--dim); }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; padding-bottom:26px; }
+.source {
+  --pad:18px; --lh:25px; --fs:14px;
+  color:#e1e6ef; background:#161d2a; border:1px solid #252f40; border-radius:14px;
+  height:clamp(480px,calc(100dvh - 176px),800px); overflow:hidden; position:sticky; top:16px;
+  display:flex; flex-direction:column; box-shadow:0 4px 12px #18213113;
+}
+.bar { padding:0 12px 0 19px; height:54px; gap:5px; background:#1d2533; border-bottom:1px solid #30394b; }
+.orange { color:#ff875d; }
+.bar .orange svg { width:19px; height:19px; }
+h1 { font:500 13px var(--mono); margin-left:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sample-label { background:#333e50; color:#c6d1e2; margin-left:5px; font-size:11px; font-weight:500; }
+.source .quiet { color:#b2bfd2; font-size:12px; gap:5px; }
+.source .quiet:hover:not(:disabled) { color:#fff; background:#334157; }
+.editor { flex:1; position:relative; display:flex; min-height:0; }
+.codebox { flex:1; min-width:0; position:relative; }
+#mirror,#source,#lines {
+  font:400 var(--fs)/var(--lh) var(--mono); font-variant-ligatures:none; letter-spacing:0; tab-size:2;
+  white-space:pre; word-break:normal; padding:var(--pad) 16px var(--pad) 0; margin:0; border:none;
+  scrollbar-color:#556077 transparent; scrollbar-width:thin; color:#d2dbea; text-align:left;
+}
+#source,#mirror { position:absolute; inset:0; width:100%; height:100%; background:transparent; }
+#mirror { overflow:hidden; pointer-events:none; }
+#source { overflow:auto; resize:none; outline:0; caret-color:#fff; }
+#source.layered { color:transparent; -webkit-text-fill-color:transparent; }
+#source::selection { background:#4c83dd75; }
+#source::placeholder { color:#94a3b9; -webkit-text-fill-color:#94a3b9; }
+.editor:focus-within { box-shadow: inset 0 0 0 1px #7285a166; }
+.gutter { flex-shrink:0; overflow:hidden; pointer-events:none; user-select:none; }
+#lines { text-align:right; color:#7988a0; padding-left:14px; padding-right:18px; min-width:55px; font-size:12px; }
+#lines .marked { color:#ffbe78; }
+.key { color:#90bcff; }
+.string { color:#97ddc2; }
+.number { color:#ffcd83; }
+.literal { color:#c8adfc; }
+.number.risk,.number.clash { border-radius:3px; background:#ffb23d1c; color:#ffcd7f; box-shadow:inset 0 -1px #ffa432b0; }
+.number.clash { background:#ff725a27; color:#ffac98; box-shadow:inset 0 -1px #ff8267bf; }
+#drop { position:absolute; inset:10px; border:2px dashed #a4bbdc; background:#1d293be8; border-radius:9px; display:grid; place-items:center; pointer-events:none; }
+.foot { padding:0 18px; border-top:1px solid #30394b; height:40px; font-size:12px; color:#9facc0; gap:9px; font-variant-numeric:tabular-nums; }
+.dot { width:3px; height:3px; border-radius:50%; background:#6e7b91; }
+#status { display:flex; align-items:center; gap:7px; }
+#status::before { content:""; width:7px; height:7px; background:#8291a6; border-radius:50%; }
+#status.ok::before { background:#61d9ad; }
+#status.bad::before { background:#ff9276; }
+.results { min-width:0; }
+.results-head { padding:0 1px; gap:10px; min-height:43px; padding-bottom:10px; }
+h2 { font-size:18px; letter-spacing:-.45px; font-weight:650; }
+#count { color:var(--ink); background:var(--hover); border-radius:20px; min-width:24px; text-align:center; }
+#summary { font-size:12px; color:var(--dim); text-align:right; }
+.finding-list { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+.finding,.message {
+  border:1px solid var(--line); border-radius:14px; background:var(--paper); box-shadow:var(--shadow);
+  padding:18px 20px 16px; container-type:inline-size;
+  --tone:var(--warn); --tint:var(--warn-bg);
+}
+.finding.collision,.finding.overflow { --tone:var(--error); --tint:var(--error-bg); }
+.title-row { gap:10px; flex-wrap:wrap; }
+.mark { width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:9px; background:var(--tint); color:var(--tone); flex-shrink:0; }
+.mark svg { width:18px; height:18px; }
+h3 { font-size:15px; font-weight:650; letter-spacing:-.22px; }
+.kind { color:var(--tone); border-radius:6px; font-size:12px; font-weight:550; }
+.description { margin:9px 0 0; color:var(--dim); font-size:13px; }
+.diagram { margin:16px 0; display:grid; grid-template-columns:minmax(0,1fr) minmax(38px,12%) minmax(0,1fr); align-items:center; row-gap:8px; }
+.diagram .caption { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim); font-weight:650; }
+.diagram .caption:nth-child(2) { grid-column:3; }
+.entries { grid-column:1; display:grid; gap:10px; min-width:0; }
+.origin,.output {
+  background:var(--bg); border-radius:8px; padding:9px 11px; min-width:0; text-align:left; width:100%;
+  height:auto; align-items:stretch; gap:4px; display:flex; flex-direction:column; box-shadow:none;
+}
+.origin { border-color:var(--line); }
+.origin:hover:not(:disabled) { border-color:var(--tone); }
+.place { gap:4px; font-size:11px; color:var(--dim); justify-content:space-between; font-weight:500; }
+.place code { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.place span { white-space:nowrap; }
+.diagram code { direction:ltr; unicode-bidi:isolate; }
+.digits { font:500 clamp(12px, 2.85cqw, 15px)/1.45 var(--mono); letter-spacing:-.25px; }
+.output { background:var(--tint); color:var(--tone); padding:14px 11px; }
+.output .digits { font-weight:600; }
+.digits strong { color:var(--tone); font-weight:700; background:var(--tint); border-radius:3px; }
+.connector { width:100%; height:0; min-height:100%; color:var(--tone); opacity:.8; }
+.exact { font-size:12px; color:var(--dim); display:flex; align-items:baseline; gap:5px 10px; flex-wrap:wrap; margin:-3px 0 14px; }
+.exact code { color:var(--ink); }
+.detail { border-top:1px solid var(--line); padding-top:11px; font-size:12px; }
+.detail summary { display:flex; align-items:center; gap:6px; color:var(--dim); cursor:pointer; font-weight:550; list-style:none; width:fit-content; }
+.detail summary::-webkit-details-marker { display:none; }
+.detail summary:hover { color:var(--ink); }
+.detail summary svg { width:14px; height:14px; }
+.detail[open] summary svg { transform:rotate(180deg); }
+.detail p { margin:9px 0; color:var(--dim); overflow-wrap:anywhere; }
+.trace { width:100%; padding:6px; display:flex; height:auto; justify-content:flex-start; text-align:left; flex-wrap:wrap; background:transparent; border:0; box-shadow:none; }
+.trace span { color:var(--dim); font-size:12px; }
+.trace code { font-size:12px; }
+.message { text-align:center; padding:42px 20px; }
+.message .mark { margin:0 auto 14px; width:42px; height:42px; border-radius:13px; }
+.message .mark svg { width:23px; height:23px; }
+.message.success { --tone:var(--good); --tint:var(--good-bg); }
+.message.blank { --tone:var(--dim); --tint:var(--soft); }
+.message p { max-width:370px; margin:7px auto 0; font-size:13px; color:var(--dim); }
+.message button { margin-top:17px; }
+dialog { width:min(540px,calc(100% - 24px)); padding:0; background:var(--paper); border:1px solid var(--line);
+  color:var(--ink); border-radius:15px; box-shadow:0 20px 80px #08102036; max-height:90dvh; }
+dialog::backdrop { background:#09111e63; }
+.dialog-head { padding:17px 20px; justify-content:space-between; border-bottom:1px solid var(--line); }
+#dialog-body { padding:18px 21px 22px; }
+#dialog-body p { color:var(--dim); margin:5px 0 16px; }
+#dialog-body textarea,#filter { width:100%; border-radius:8px; border:1px solid var(--line); background:var(--bg); padding:11px; }
+#dialog-body textarea { white-space:pre; font:13px/1.6 var(--mono); height:min(40vh,320px); resize:vertical; margin-bottom:12px; }
+#filter { min-width:0; flex:1; padding:7px; }
+#request-list { margin-top:12px; display:grid; gap:5px; overflow:auto; max-height:50vh; }
+.request { display:grid; grid-template-columns:44px 30px 1fr; height:auto; padding:9px; gap:6px; text-align:left; }
+.request span { color:var(--dim); font-size:12px; }
+.request code { font-size:12px; }
+#toast { position:fixed; z-index:20; bottom:22px; left:50%; transform:translateX(-50%); max-width:94%; border-radius:9px; font-size:13px; padding:10px 17px; background:var(--ink); color:var(--paper); box-shadow:0 6px 22px #090f1c28; }
+@container (max-width:390px) {
+  .diagram { grid-template-columns:minmax(0,1fr); gap:7px; }
+  .connector { display:none; }
+  .diagram .caption:nth-child(2) { grid-column:1; grid-row:3; margin-top:5px; }
+  .output { padding:10px; }
+  .entries { gap:5px; }
+  .digits { font-size:13px; }
+}
+@media (max-width:1100px) {
+  .workspace { gap:15px; grid-template-columns:minmax(0, .91fr) minmax(0,1fr); }
+  .frame { padding-inline:18px; }
+  .finding { padding:16px; }
+  .source { --fs:13px; --lh:23px; }
+  .bar { padding:0 8px 0 13px; gap:2px; }
+  #lines { min-width:42px; padding:var(--pad) 12px; }
+  .tag { display:none; }
+}
+@media (min-width:881px) and (max-height:720px) {
+  .head { height:53px; }
+  .brand { font-size:19px; }
+  .brand img { width:30px; height:30px; }
+  .toolbar { margin:13px 0; }
+  .source { --lh:22px; --fs:13px; height:clamp(345px,calc(100dvh - 132px),585px); }
+  .bar { height:45px; }
+  .foot { height:33px; }
+}
+@media (max-width:880px) {
+  .workspace { grid-template-columns:minmax(0,1fr); gap:18px; }
+  .source { position:relative; top:auto; height:clamp(265px,39dvh,440px); }
+  .head { height:56px; }
+  .brand { font-size:19px; gap:8px; }
+  .brand img { width:30px; height:30px; }
+  .toolbar { margin:15px 0; }
+  .bar { height:45px; }
+  .foot { height:33px; }
+}
+@media (max-width:680px) {
+  .frame { padding-inline:12px; }
+  .toolbar { gap:8px; margin:11px 0; }
+  button { padding:0 10px; gap:6px; font-size:12px; height:34px; }
+  .row { gap:6px; }
+  .toolbar .row { width:100%; }
+  .actions button { flex:auto; }
+  .head { gap:2px; }
+  .local { display:none; }
+  .sample-label { display:none; }
+  .menu { left:auto; right:0; width:198px; }
+  .finding { padding:14px; }
+  .source { --pad:11px; --lh:21px; --fs:12px; }
+  #lines { min-width:35px; padding-inline:8px; }
+  .foot { font-size:11px; padding:0 10px; }
+  #format span { display:none; }
+  .workspace { gap:13px; }
+  .title-row { gap:6px; }
+  .kind { font-size:11px; }
+  .menu-anchor:last-child { position:static; }
+  .toolbar { position:relative; }
+  .menu { left:0; right:auto; top:38px; }
+  #dialog-body { padding:13px; }
+}
+@media (max-width:400px) {
+  #network i, #samples i:first-child, #open i { display:none; }
+  .toolbar button { font-size:12px; padding-inline:8px; }
+  .bar { padding-inline:8px; }
+  h1 { font-size:12px; }
+  .results-head { gap:6px; }
+  #summary { font-size:11px; }
+}
+@media (forced-colors: active) {
+  #source.layered { color:CanvasText; -webkit-text-fill-color:CanvasText; }
+  #mirror { display:none; }
+}
+
+</style>
+</head>
+<body>
+  <header>
+    <div class="frame head">
+      <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTMiIGZpbGw9IiNmNjUyMmMiLz4KICA8ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8Y2lyY2xlIGN4PSIyMSIgY3k9IjIxIiByPSIxMS44IiBzdHJva2Utd2lkdGg9IjQuMSIvPgogICAgPHBhdGggZD0ibTI5LjYgMjkuNiA4LjUgOC41IiBzdHJva2Utd2lkdGg9IjUiLz4KICAgIDxwYXRoIGQ9Ik0xNy43IDE3LjJ2Ny42bTYuNi03LjZ2Ny42IiBzdHJva2Utd2lkdGg9IjMuMiIvPgogIDwvZz4KPC9zdmc+Cg==" alt="" width="35" height="35">ID Lens</div>
+      <span class="tag" data-t="tag"></span>
+      <div class="gap"></div>
+      <a id="demo-repo" href="https://github.com/shenwen2000/id-lens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <span class="local"><i data-icon="shield"></i><span data-t="local"></span></span>
+      <button id="lang" class="quiet"></button>
+      <button id="theme" class="quiet icon" data-tip="theme"></button>
+      <button id="help" class="quiet icon" data-tip="help"><i data-icon="help"></i></button>
+    </div>
+  </header>
+
+  <main class="frame">
+    <div class="toolbar">
+      <div class="row">
+        <button id="network" hidden><i data-icon="network"></i><span data-t="network"></span><span id="requests">0</span></button>
+        <button id="open"><i data-icon="folder"></i><span data-t="open"></span></button>
+        <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+        <div class="menu-anchor">
+          <button id="samples" aria-expanded="false" aria-controls="sample-menu"><i data-icon="flask"></i><span data-t="samples"></span><i data-icon="down"></i></button>
+          <div id="sample-menu" class="menu" hidden></div>
+        </div>
+      </div>
+      <div class="row actions">
+        <button id="report" disabled><i data-icon="copy"></i><span data-t="report"></span></button>
+        <button id="quote" class="primary" disabled><i data-icon="quote"></i><span data-t="quote"></span></button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="source" aria-labelledby="input-title">
+        <div class="bar">
+          <i data-icon="braces" class="orange"></i>
+          <h1 id="input-title" dir="auto">JSON</h1>
+          <span id="sample-label" class="sample-label" data-t="example"></span>
+          <div class="gap"></div>
+          <button class="quiet" id="format" data-tip="formatTip"><i data-icon="format"></i><span data-t="format"></span></button>
+          <button class="quiet icon" id="copy-source" data-tip="copySource"><i data-icon="copy"></i></button>
+          <button class="quiet icon" id="clear" data-tip="clear"><i data-icon="trash"></i></button>
+        </div>
+        <div class="editor" id="editor">
+          <div class="gutter" aria-hidden="true"><pre id="lines">1</pre></div>
+          <div class="codebox">
+            <pre aria-hidden="true" id="mirror"></pre>
+            <textarea wrap="off" id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON" dir="ltr"></textarea>
+          </div>
+          <div id="drop" hidden data-t="drop"></div>
+        </div>
+        <div class="foot">
+          <span id="status"></span><span class="gap"></span>
+          <span id="location"></span><span class="dot"></span><span id="size"></span>
+        </div>
+      </section>
+
+      <section class="results" aria-labelledby="result-title">
+        <div class="results-head">
+          <h2 id="result-title" data-t="findings"></h2>
+          <span id="count"></span>
+          <div class="gap"></div>
+          <span id="summary" role="status"></span>
+        </div>
+        <div class="finding-list" id="list"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 id="dialog-title"></h2>
+      <button id="close" class="quiet icon" data-tip="close" autofocus><i data-icon="close"></i></button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" hidden role="status"></div>
+<script>
+/* A lossless walk over JSON source. Shared by DevTools, the offline page and Node. */
+(function (root) {
+  'use strict';
+
+  const limits = Object.freeze({
+    chars: 2 * 1024 * 1024, tokens: 250000, depth: 128,
+    unsafe: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
+  });
+
+  class ScanError extends Error {
+    constructor(code, source, offset) {
+      const rows = source.slice(0, offset).split(/\r\n?|\n/);
+      const line = rows.length, column = rows[line - 1].length + 1;
+      super(code + ' (line ' + line + ', column ' + column + ')');
+      this.name = 'ScanError';
+      Object.assign(this, { code, offset, line, column });
+    }
+  }
+
+  // An exact integer key without ever expanding an untrusted exponent.
+  // 100, 1e2 and 100.00 all have the key "1e2". Fractions are out of scope.
+  function integerKey(raw) {
+    const [mantissa, exp] = raw.split(/[eE]/);
+    const point = mantissa.indexOf('.');
+    const scale = point < 0 ? 0 : mantissa.length - point - 1;
+    const digits = mantissa.replace('-', '').replace('.', '').replace(/^0+/, '');
+    if (!digits) return '0';
+    let end = digits.length;
+    while (digits[end - 1] === '0') end--;
+    const power = BigInt(exp || '0') + BigInt(digits.length - end - scale);
+    if (power < 0n) return null;
+    return (raw[0] === '-' ? '-' : '') + digits.slice(0, end) + 'e' + power;
+  }
+
+  function property(key) {
+    if (/^[A-Za-z_$][\w$]*$/.test(key)) return '.' + key;
+    const quoted = JSON.stringify(key).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
+      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    return '[' + quoted + ']';
+  }
+
+  function analyze(text, options = {}) {
+    if (typeof text !== 'string') throw new TypeError('Expected raw JSON text');
+    if (text.length > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
+    const tokens = options.tokens ? [] : null;
+    const groups = new Map();
+    const stats = { numbers: 0, integers: 0, unsafe: 0, rounded: 0, overflow: 0, collisions: 0 };
+    const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
+    const string = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"/y;
+    let pos = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+    let line = 1, lineStart = 0, count = 0, pathChars = 0;
+
+    function error(code, at = pos) { throw new ScanError(code, text, at); }
+    function space() {
+      while (pos < text.length) {
+        const char = text[pos];
+        if (char === ' ' || char === '\t') pos++;
+        else if (char === '\n' || char === '\r') {
+          pos += char === '\r' && text[pos + 1] === '\n' ? 2 : 1;
+          lineStart = pos;
+          line++;
+        } else break;
+      }
+    }
+    function take(type, length = 1) {
+      if (++count > limits.tokens) error('TOKEN_LIMIT');
+      if (tokens) tokens.push({ type, start: pos, end: pos + length });
+      pos += length;
+    }
+    function readString(isKey) {
+      string.lastIndex = pos;
+      const matched = string.exec(text);
+      if (!matched) error(isKey ? 'EXPECTED_KEY' : 'BAD_STRING');
+      take(isKey ? 'key' : 'string', matched[0].length);
+      if (isKey) return JSON.parse(matched[0]);
+    }
+    function readNumber(path) {
+      number.lastIndex = pos;
+      const raw = number.exec(text)?.[0];
+      if (!raw) error('BAD_NUMBER');
+      if (raw.length > limits.numberLength) error('NUMBER_LIMIT');
+      const start = pos;
+      take('number', raw.length);
+      if (/[.0-9eE]/.test(text[pos] || '')) error('BAD_NUMBER');
+      stats.numbers++;
+      const value = Number(raw);
+      if (Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
+        stats.integers++;
+        return;
+      }
+      const key = integerKey(raw);
+      if (key === null) return;
+      stats.integers++;
+      if (Number.isSafeInteger(value)) return;
+      if (++stats.unsafe > limits.unsafe) error('UNSAFE_LIMIT', start);
+      pathChars += path.length;
+      if (pathChars > limits.totalPaths) error('PATH_LIMIT', start);
+      let group = groups.get(value);
+      if (!group) {
+        const finite = Number.isFinite(value);
+        const stored = finite ? BigInt(value).toString() : null;
+        group = {
+          value: String(value), stored, storedKey: finite ? integerKey(stored) : null,
+          displayKey: finite ? integerKey(String(value)) : null,
+          distinct: new Set(), entries: []
+        };
+        groups.set(value, group);
+      }
+      const change = !group.stored ? 'overflow' : group.storedKey !== key ? 'rounded'
+        : group.displayKey !== key ? 'display' : 'unsafe';
+      if (change === 'rounded' || change === 'overflow') stats[change]++;
+      const entry = { raw, path, line, column: start - lineStart + 1, start, end: pos, change };
+      if (group.distinct.size === 1 && !group.distinct.has(key)) group.second = group.entries.length;
+      group.distinct.add(key);
+      group.entries.push(entry);
+      if (tokens) tokens[tokens.length - 1].change = change;
+    }
+
+    function readValue(path, depth) {
+      if (depth > limits.depth) error('DEPTH_LIMIT');
+      if (path.length > limits.pathLength) error('PATH_LIMIT');
+      space();
+      const ch = text[pos];
+      if (ch === '"') { readString(false); return; }
+      if (ch === '-' || (ch >= '0' && ch <= '9')) { readNumber(path); return; }
+      if (ch !== '[' && ch !== '{') {
+        const literal = ch === 't' ? 'true' : ch === 'f' ? 'false' : ch === 'n' ? 'null' : '';
+        if (!literal || !text.startsWith(literal, pos)) error('EXPECTED_VALUE');
+        take('literal', literal.length);
+        return;
+      }
+      const object = ch === '{', close = object ? '}' : ']';
+      const seen = object ? new Set() : null;
+      take('open');
+      space();
+      if (text[pos] === close) { take('close'); return; }
+      for (let i = 0; ; i++) {
+        let segment;
+        if (object) {
+          const keyStart = pos, key = readString(true);
+          if (seen.has(key)) error('DUPLICATE_KEY', keyStart);
+          seen.add(key);
+          space();
+          if (text[pos] !== ':') error('EXPECTED_COLON');
+          take('colon');
+          segment = property(key);
+        } else segment = '[' + i + ']';
+        readValue(path + segment, depth + 1);
+        space();
+        if (text[pos] === close) { take('close'); return; }
+        if (text[pos] !== ',') error('EXPECTED_COMMA');
+        take('comma');
+        space();
+        if (text[pos] === close) error('TRAILING_COMMA');
+      }
+    }
+    readValue('$', 0);
+    space();
+    if (pos !== text.length) error('EXTRA_TEXT');
+
+    const findings = [];
+    for (const group of groups.values()) {
+      const { value, stored, entries, distinct } = group;
+      const kind = distinct.size > 1 ? 'collision' : entries[0].change;
+      if (kind === 'collision') stats.collisions++;
+      findings.push({ kind, value, stored, distinct: distinct.size, second: group.second, entries });
+    }
+    const order = { collision: 0, overflow: 1, rounded: 2, display: 3, unsafe: 4 };
+    findings.sort((a, b) => order[a.kind] - order[b.kind]);
+    return tokens ? { stats, findings, tokens } : { stats, findings };
+  }
+
+  // Only insert quotes. No parse/stringify round trip that could alter adjacent fields.
+  function quoteUnsafe(text) {
+    const { findings } = analyze(text);
+    const entries = findings.flatMap(group => group.entries).sort((a, b) => a.start - b.start);
+    let cursor = 0;
+    const output = [];
+    for (const entry of entries) {
+      output.push(text.slice(cursor, entry.start), '"', entry.raw, '"');
+      cursor = entry.end;
+    }
+    output.push(text.slice(cursor));
+    return output.join('');
+  }
+
+  function format(text) {
+    const { tokens } = analyze(text, { tokens: true });
+    const out = [];
+    let indent = 0, size = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i], previous = tokens[i - 1]?.type;
+      if (t.type === 'close') indent--;
+      let gap = '';
+      if (previous === 'colon') gap = ' ';
+      else if (previous === 'comma' || (previous === 'open' && t.type !== 'close') ||
+        (t.type === 'close' && previous !== 'open')) gap = '\n' + '  '.repeat(indent);
+      size += gap.length + t.end - t.start;
+      if (size > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
+      out.push(gap, text.slice(t.start, t.end));
+      if (t.type === 'open') indent++;
+    }
+    return out.join('');
+  }
+
+  const api = Object.freeze({ limits, analyze, quoteUnsafe, format, ScanError });
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.IDLens = api;
+})(globalThis);
+
+/* DevTools only. List metadata, read a single response on explicit selection. */
+(function (root) {
+  'use strict';
+  function invoke(owner, method) {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('NO_BODY')), 10000);
+      const done = (data, encoding) => {
+        clearTimeout(timeout);
+        if (root.chrome?.runtime?.lastError) reject(new Error('NO_BODY'));
+        else resolve([data, encoding]);
+      };
+      try {
+        const result = owner[method](done);
+        if (result?.then) result.then(v => Array.isArray(v) ? done(...v) : done(v),
+          () => { clearTimeout(timeout); reject(new Error('NO_BODY')); });
+      } catch {
+        clearTimeout(timeout);
+        reject(new Error('NO_BODY'));
+      }
+    });
+  }
+
+  function describe(entry) {
+    const request = entry.request;
+    const mime = entry.response?.content?.mimeType || '';
+    let url;
+    try { url = new URL(request.url); } catch { return null; }
+    if (!['http:', 'https:'].includes(url.protocol) || request.method === 'OPTIONS') return null;
+    if (!/json/i.test(mime) && !/\.json$/i.test(url.pathname) &&
+      !['fetch', 'xhr'].includes(entry._resourceType)) return null;
+    const name = url.host + url.pathname;
+    const status = entry.response?.status || 0;
+    // Do not retain a searchable copy of query strings or credentials.
+    const read = entry.getContent?.bind(entry);
+    return {
+      name, status, method: request.method, time: entry.startedDateTime,
+      size: entry.response?.content?.size,
+      async content(limit) {
+        if (!read) throw new Error('NO_BODY');
+        if (this.size > limit * 4) throw new Error('INPUT_LIMIT');
+        const [source, encoding] = await invoke({ read }, 'read');
+        if (typeof source !== 'string' || !source.length) throw new Error('NO_BODY');
+        let body = source;
+        if (encoding === 'base64') {
+          if (source.length > limit * 6) throw new Error('INPUT_LIMIT');
+          try {
+            const bytes = Uint8Array.from(atob(source), c => c.charCodeAt(0));
+            body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+          } catch { throw new Error('NO_BODY'); }
+        }
+        if (body.length > limit) throw new Error('INPUT_LIMIT');
+        return body;
+      }
+    };
+  }
+
+  function createFeed(api, update) {
+    const cap = 100;
+    let rows = [], generation = 0;
+    function clear() {
+      generation++;
+      rows = [];
+      update(rows);
+    }
+    api.onNavigated.addListener(clear);
+    api.onRequestFinished.addListener(entry => {
+      const row = describe(entry);
+      if (!row) return;
+      rows = [row, ...rows.slice(0, cap - 1)];
+      update(rows);
+    });
+    async function refresh() {
+      const start = ++generation;
+      const previous = new Set(rows);
+      const [har] = await invoke(api, 'getHAR');
+      if (start !== generation) return;
+      const live = rows.filter(r => !previous.has(r));
+      const historical = [];
+      for (let i = har.entries.length - 1; i >= 0 && historical.length < cap; i--) {
+        const row = describe(har.entries[i]);
+        if (!row) continue;
+        const exists = live.some(other => other.time === row.time && other.method === row.method &&
+          other.name === row.name && other.status === row.status && other.size === row.size);
+        if (!exists) historical.push(row);
+      }
+      rows = [...live, ...historical].slice(0, cap);
+      update(rows);
+    }
+    return { refresh, clear };
+  }
+  const api = { createFeed, describe };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.IDNetwork = api;
+})(globalThis);
+
+'use strict';
+globalThis.IDStrings = {
+  tag: ['JSON precision inspector','JSON 整数精度检查'],
+  local: ['Local only','仅在本机处理'], theme: ['Switch theme','切换外观'], help: ['How it works','使用说明'],
+  network: ['Network','网络请求'], open: ['Open file','打开文件'], samples: ['Examples','示例'],
+  report: ['Copy report','复制报告'], quote: ['Quote unsafe integers','将不安全整数转为字符串'],
+  example: ['Example','示例'], format: ['Format','格式化'], formatTip: ['Format JSON without changing digits','保留数字原文并格式化'],
+  copySource: ['Copy JSON','复制 JSON'], clear: ['Clear input','清空输入'], drop: ['Drop a JSON file here','将 JSON 文件拖到这里'],
+  findings: ['Findings','检查结果'], close: ['Close','关闭'], paste: ['Paste JSON or drop a file here…','粘贴 JSON 或拖入文件…'],
+  valid: ['Valid JSON','格式正确'], empty: ['No input','等待输入'],
+  checking: ['Checking…','正在检查…'], invalid: ['Check input','请检查输入'], edited: ['input.json','input.json'],
+  location: ['Ln {0}, Col {1}','第 {0} 行，第 {1} 列'], count: ['{0} integers checked · {1} unsafe','已检查 {0} 个整数 · {1} 个不安全'],
+  one: ['1 integer checked · {0} unsafe','已检查 1 个整数 · {0} 个不安全'],
+  clean: ['No unsafe integers found','没有发现不安全整数'],
+  cleanBody: ['All integer values are within the safe range. Quoted strings and fractions are excluded.','整数均在安全范围内。已忽略字符串和非整数。'],
+  zero: ['No numeric integers to check. IDs sent as strings keep their digits.','没有需要检查的数值型整数。用字符串表示的 ID 可保留所有数字。'],
+  noInput: ['Ready to inspect','等待检查'], noInputBody: ['Paste the original JSON response or open a local file. Already rounded values cannot be recovered.','粘贴原始 JSON 响应，或打开本地文件。已经丢失的精度无法恢复。'],
+  tryIt: ['Load example','载入示例'], at: ['Go to line {0}','跳至第 {0} 行'], problem: ['Cannot inspect this JSON','无法检查这段 JSON'],
+  collision: ['Integer collision','整数碰撞'], rounded: ['Rounded integer','整数舍入'], unsafe: ['Outside safe range','超出安全范围'],
+  display: ['Display mismatch','显示值与原文不符'], overflow: ['Number overflow','数值溢出'],
+  collisionText: ['{0} distinct integers become the same JavaScript number.','{0} 个不同的整数在 JavaScript 中变成同一个数值。'],
+  roundedText: ['JavaScript loses precision when parsing this integer.','JavaScript 解析这个整数时会丢失精度。'],
+  unsafeText: ['This integer is exact, but a neighboring integer may round to it.','该值可以精确表示，但相邻整数可能被舍入成这个值。'],
+  displayText: ['The stored integer is exact, but its text changes on output.','实际存储的整数精确，但转回文本时写法会改变数值。'],
+  overflowText: ['This integer exceeds the finite range of a JavaScript number.','这个整数超过 JavaScript 有限数值范围。'],
+  occurrence: ['1 occurrence','1 处'], occurrences: ['{0} occurrences','{0} 处'],
+  raw: ['Original JSON','JSON 原文'], js: ['JavaScript output','JavaScript 输出'], exact: ['Stored integer','实际存储整数'],
+  why: ['Details & paths','详情与路径'], line: ['L{0}','第 {0} 行'],
+  explanation: ['JavaScript uses binary64 numbers. The safe integer range is ±9,007,199,254,740,991. The output above is the shortest display form. For identifiers, send strings from the API.','JavaScript 使用双精度浮点数，安全整数范围为 ±9,007,199,254,740,991。上方输出采用简短显示形式。建议 API 用字符串传递标识符。'],
+  nonfinite: ['JavaScript parses this as infinity. JSON.stringify writes it as null.','JavaScript 解析为无穷值，JSON.stringify 会输出 null。'],
+  showMore: ['Show more','显示更多'], more: ['{0} more in details','另有 {0} 处，见详情'],
+  copied: ['Copied to clipboard','已复制到剪贴板'], copy: ['Copy','复制'], download: ['Save JSON','保存 JSON'],
+  manual: ['Select and copy the text below.','请选中并复制下方内容。'], preview: ['Quoted JSON','转换预览'],
+  previewInfo: ['{0} values changed to strings. Original digits and spacing are preserved. Check your API types before use.','已将 {0} 个数值转成字符串，原文数字和空白保持不变。请先核对 API 字段类型。'],
+  fileError: ['Could not read the file as UTF-8.','无法按 UTF-8 读取文件。'],
+  filters: ['Filter by method, host or path','按方法、域名或路径筛选'], refresh: ['Refresh','刷新'], clearList: ['Clear list','清空列表'],
+  networkHelp: ['Select a response to inspect. The latest 100 JSON, Fetch or XHR requests are listed. Query strings are hidden.','选择响应以检查。列表展示最近 100 条 JSON、Fetch 或 XHR 请求，已隐藏查询参数。'],
+  noNetwork: ['No matching requests. Reload the inspected page with DevTools open.','没有匹配的请求。请在开发者工具打开时刷新被检查的页面。'],
+  waiting: ['Reading response…','正在读取响应…'], NO_BODY: ['Response unavailable. Reload the inspected page and try again.','响应不可用，请刷新被检查的页面后再试。'],
+  help1: ['Start with the raw response','从原始响应开始'], help1Body: ['Open a UTF-8 file or paste JSON before parsing it. Select a value in a finding to jump to its source. Formatting preserves numeric tokens.','打开 UTF-8 文件或粘贴解析前的 JSON。点击检测结果中的原始数值，可跳到对应源码。格式化不会改写数字。'],
+  help2: ['Inspect network requests','检查网络请求'], help2Body: ['Load the extension, open DevTools → ID Lens → Network and choose a response. Only the DevTools panel has access to the Network list.','加载扩展后，打开开发者工具 → ID Lens → 网络请求，选择一条响应。网络列表仅在开发者工具面板中可用。'],
+  help3: ['What is checked','检查范围'], help3Body: ['We compare exact integer tokens across the whole document with native JavaScript numbers. A collision can involve unrelated fields. Fractions, quoted numbers and custom parsers are out of scope.','比较整份文档中的整数原文和原生 JavaScript 数值。不同含义的字段也可能发生数值碰撞。不检查非整数、字符串数字或自定义解析器的行为。'],
+  help4: ['Local processing','本地处理'], help4Body: ['No uploads, analytics or saved payloads. Reports include paths and original numeric values. Review them before sharing. Limit per input: 2,097,152 UTF-16 code units.','无上传、统计或内容持久化。报告含路径及数字原文，分享前请检查。每次输入最多 2,097,152 个 UTF-16 代码单元。'],
+  INPUT_LIMIT: ['Input exceeds the 2,097,152-character limit.','输入超过 2,097,152 个 UTF-16 代码单元。'],
+  TOKEN_LIMIT: ['Too many JSON tokens. Inspect a smaller sample.','JSON 标记过多，请缩小样本。'],
+  NUMBER_LIMIT: ['A number is longer than 1,024 characters.','某个数字超过了 1,024 个字符。'],
+  UNSAFE_LIMIT: ['More than 10,000 unsafe integers. Inspect a smaller sample.','不安全整数超过 10,000 个，请缩小样本。'],
+  DEPTH_LIMIT: ['JSON is nested more than 128 levels deep.','嵌套深度超过 128 层。'],
+  PATH_LIMIT: ['The JSON paths are too long. Inspect a smaller sample.','字段路径过长，请缩小样本。'],
+  EXPECTED_KEY: ['Expected a double-quoted property name.','请使用双引号包裹属性名。'],
+  EXPECTED_VALUE: ['Expected a JSON value.','此处需要 JSON 值。'],
+  EXPECTED_COLON: ['Expected a colon after the property name.','属性名后缺少冒号。'],
+  EXPECTED_COMMA: ['Expected a comma or a closing bracket.','缺少逗号或结束括号。'],
+  BAD_STRING: ['Unterminated string or invalid escape.','字符串未闭合或转义无效。'],
+  BAD_NUMBER: ['Invalid JSON number.','数字格式无效。'],
+  DUPLICATE_KEY: ['Duplicate key. Remove the duplicate before inspecting to avoid ambiguous paths.','属性名重复。请先消除重名，以免出现歧义路径。'],
+  TRAILING_COMMA: ['Remove the trailing comma.','请去掉末尾多余的逗号。'],
+  EXTRA_TEXT: ['Unexpected text after the JSON value.','JSON 值后有多余内容。']
+};
+
+// Generated from cases/ by npm run build.
+globalThis.IDCases = [
+  {
+    "slug": "orders",
+    "en": "Order ID collision",
+    "zh": "订单 ID 碰撞",
+    "raw": "{\n  \"orders\": [\n    { \"id\": 9007199254740992, \"status\": \"paid\", \"total\": 48 },\n    { \"id\": 9007199254740993, \"status\": \"pending\", \"total\": 72 }\n  ],\n  \"next_cursor\": 730027840032501799\n}"
+  },
+  {
+    "slug": "timestamp",
+    "en": "Nanosecond timestamps",
+    "zh": "纳秒时间戳",
+    "raw": "{\n  \"events\": [\n    { \"name\": \"queued\", \"time_ns\": 1735689600000000000 },\n    { \"name\": \"sent\", \"time_ns\": 1735689600000000001 }\n  ]\n}"
+  },
+  {
+    "slug": "boundary",
+    "en": "Exact but unsafe",
+    "zh": "精确但不安全",
+    "raw": "{\n  \"power_of_two\": 9007199254740992,\n  \"display_changes\": 1000000000000000128,\n  \"safe\": 9007199254740991\n}"
+  },
+  {
+    "slug": "strings",
+    "en": "IDs as strings",
+    "zh": "字符串 ID",
+    "raw": "{\n  \"orders\": [\n    { \"id\": \"9007199254740992\" },\n    { \"id\": \"9007199254740993\" }\n  ],\n  \"count\": 2\n}"
+  },
+  {
+    "slug": "scientific",
+    "en": "Scientific notation",
+    "zh": "科学计数法",
+    "raw": "{\n  \"measurements\": [9.007199254740992e15, 9007199254740993.00, 1e400],\n  \"fraction\": 0.333\n}"
+  },
+  {
+    "slug": "uint64",
+    "en": "Unsigned 64-bit IDs",
+    "zh": "64 位无符号 ID",
+    "raw": "{\n  \"records\": [\n    { \"id\": 18446744073709551614 },\n    { \"id\": 18446744073709551615 }\n  ]\n}"
+  },
+  {
+    "slug": "repeat",
+    "en": "Repeated ID, no collision",
+    "zh": "相同 ID 重复出现",
+    "raw": "{\n  \"order_id\": 9007199254740993,\n  \"events\": [\n    { \"order_id\": 9007199254740993.00 },\n    { \"order_id\": 9.007199254740993e15 }\n  ]\n}"
+  }
+];
+
+(() => {
+  'use strict';
+  const { analyze, quoteUnsafe, format, limits } = window.IDLens;
+  const $ = id => document.getElementById(id);
+  const source = $('source'), dialog = $('dialog'), list = $('list');
+  const examples = window.IDCases;
+  const demo = document.getElementById('demo-repo');
+  const paths = {
+    shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
+    help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
+    moon:'M20.7 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.7 14Z',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19',
+    folder:'M3 18V6q0-2 2-2h5l2 3h7q2 0 2 2v1M3 19l2.6-8h16L19 20H5q-2 0-2-2',
+    copy:'M9 8h10a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H10a2 2 0 0 1-2-2V9z M5 16H4a1 1 0 0 1-1-1V4q0-1 1-1h11q1 0 1 1v1',
+    flask:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+    down:'M6 9l6 6 6-6', close:'M6 6l12 12M6 18 18 6',
+    quote:'M4 6h6v6c0 4-2 6-5 6m-1-12v6h6M14 6h6v6c0 4-2 6-5 6m-1-12v6h6',
+    braces:'M9 3H8Q6 3 6 5v4q0 3-3 3 3 0 3 3v4q0 2 2 2h1M15 3h1q2 0 2 2v4q0 3 3 3-3 0-3 3v4q0 2-2 2h-1',
+    format:'M4 5h16M9 10h11M9 15h9M4 20h12M3 10l2 2-2 2',
+    trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+    network:'M2 12h4l3-8 5 16 3-8h5',
+    collision:'M3 5h3c6 0 4 7 10 7h5m-4-4 4 4-4 4M3 19h3c6 0 4-7 10-7',
+    warning:'M10 4 2 18q-1 2 2 2h16q3 0 2-2L14 4q-2-3-4 0z M12 9v4m0 3h.01',
+    check:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12l3 3 5-6'
+  };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function icon(name) {
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const p = document.createElementNS(svgNS,'path');
+    for (const [k,v] of Object.entries({d:paths[name],fill:'none',stroke:'currentColor',
+      'stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'})) p.setAttribute(k,v);
+    svg.append(p);
+    return svg;
+  }
+  function node(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function button(label, fn, cls = '', symbol) {
+    const b = node('button',cls,label);
+    if (symbol) b.prepend(icon(symbol));
+    b.addEventListener('click',fn);
+    return b;
+  }
+  function label(el, name) {
+    el.title = name;
+    el.setAttribute('aria-label',name);
+  }
+  const preferred = new URLSearchParams(location.search).get('lang');
+  let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
+  const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
+  let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  function theme() {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    $('theme').replaceChildren(icon(dark ? 'sun' : 'moon'));
+  }
+  function localize() {
+    document.documentElement.lang = lang ? 'zh-CN' : 'en';
+    document.title = 'ID Lens · ' + t('tag');
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-tip]').forEach(el => label(el,t(el.dataset.tip)));
+    $('lang').textContent = lang ? 'EN' : '中文';
+    label($('lang'),lang ? 'English' : '简体中文');
+    source.placeholder = t('paste');
+    $('sample-menu').replaceChildren(...examples.map((example,i) =>
+      button(lang ? example.zh : example.en,() => loadExample(i),'','braces')));
+  }
+  let model, problem, timer, toastTimer, serial = 0, rendered = 0;
+  function toast(message) {
+    const el = $('toast');
+    clearTimeout(toastTimer);
+    el.textContent = message;
+    el.hidden = false;
+    toastTimer = setTimeout(() => { el.hidden = true; },2600);
+  }
+  function modal(title,...elements) {
+    $('dialog-title').textContent = title;
+    $('dialog-body').replaceChildren(...elements);
+    if (!dialog.open) dialog.showModal();
+  }
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (dialog.open) dialog.close();
+      toast(t('copied'));
+    } catch {
+      const area = node('textarea');
+      area.readOnly = true;
+      area.value = text;
+      modal(t('copy'),node('p','',t('manual')),area);
+      area.focus();
+      area.select();
+    }
+  }
+  function loadExample(i) {
+    const { raw, slug } = examples[i];
+    load(format(raw),slug+'.json',true);
+    // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
+    if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
+  }
+  function load(text, name, example = false) {
+    serial++;
+    source.value = text;
+    source.setSelectionRange(0,0);
+    source.scrollTop = source.scrollLeft = 0;
+    $('input-title').textContent = name;
+    $('input-title').title = name;
+    $('sample-label').hidden = !example;
+    scan();
+  }
+
+  function locate() {
+    const start = source.selectionStart;
+    const before = source.value.slice(0,start);
+    const row = before.split('\n').length;
+    $('location').textContent = t('location',row,start-before.lastIndexOf('\n'));
+  }
+  function scrollCode() {
+    $('mirror').scrollTop = source.scrollTop;
+    $('mirror').scrollLeft = source.scrollLeft;
+    $('lines').style.transform = 'translateY(' + -source.scrollTop + 'px)';
+  }
+  function jump(entry) {
+    source.focus({preventScroll:true});
+    source.setSelectionRange(entry.start,entry.end);
+    const style = getComputedStyle(source);
+    source.scrollTop = (entry.line - 1) * parseFloat(style.lineHeight) - source.clientHeight * .4;
+    const context = document.createElement('canvas').getContext('2d');
+    context.font = style.fontSize + ' ' + style.fontFamily;
+    const prefix = source.value.slice(entry.start - entry.column + 1,entry.start).replace(/\t/g,'  ');
+    source.scrollLeft = Math.max(0,context.measureText(prefix).width - source.clientWidth * .25);
+    if (source.getBoundingClientRect().bottom > innerHeight || source.getBoundingClientRect().top < 0) {
+      source.scrollIntoView({block:'center'});
+    }
+    locate();
+    scrollCode();
+  }
+  // The textarea always contains original text. Syntax colors live on a non-interactive layer.
+  function paint(text) {
+    const mirror = $('mirror');
+    mirror.replaceChildren();
+    const lines = text.split('\n').length;
+    const highlight = model && model.tokens.length <= 18000 && text.length < 240000;
+    source.classList.toggle('layered',Boolean(highlight));
+    const collisionStarts = new Set(), marked = new Set();
+    for (const group of model?.findings || []) {
+      for (const e of group.entries) {
+        if (group.kind === 'collision') collisionStarts.add(e.start);
+        marked.add(e.line);
+      }
+    }
+    const gutter = $('lines');
+    gutter.replaceChildren();
+    if (lines <= 16000) {
+      const frag = document.createDocumentFragment();
+      for (let i=1;i<=lines;i++) frag.append(marked.has(i) ? node('span','marked',i) : String(i),'\n');
+      gutter.append(frag);
+    }
+    if (highlight) {
+      const fragment = document.createDocumentFragment();
+      let end = 0;
+      for (const tok of model.tokens) {
+        if (!['key','number','string','literal'].includes(tok.type)) continue;
+        const risk = !tok.change ? '' : collisionStarts.has(tok.start) ? ' clash' : ' risk';
+        fragment.append(text.slice(end,tok.start),node('span',tok.type+risk,text.slice(tok.start,tok.end)));
+        end = tok.end;
+      }
+      fragment.append(text.slice(end),'\n');
+      mirror.append(fragment);
+    }
+    syncMirror();
+  }
+  function syncMirror() {
+    $('mirror').style.width = source.clientWidth+'px';
+    $('mirror').style.height = source.clientHeight+'px';
+    scrollCode();
+  }
+  function digits(raw, target) {
+    const code = node('code','digits');
+    let common = 0;
+    if (target !== undefined) while (common < raw.length && raw[common] === target[common]) common++;
+    if (common && common < raw.length) code.append(raw.slice(0,common),node('strong','',raw.slice(common)));
+    else code.textContent = raw;
+    return code;
+  }
+  function connector(merge) {
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('class','connector');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox','0 0 60 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    const path = document.createElementNS(svgNS,'path');
+    path.setAttribute('d',(merge ? 'M3 23H12C30 23 23 50 40 50H55 M3 77H12C30 77 23 50 40 50' : 'M5 50H55') +
+      (merge ? ' M48 46L55 50 48 54' : ' M48 43L55 50 48 57'));
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke','currentColor');
+    path.setAttribute('stroke-width','1.6');
+    path.setAttribute('vector-effect','non-scaling-stroke');
+    svg.append(path);
+    return svg;
+  }
+  function finding(group) {
+    const {kind, entries, value, stored} = group;
+    const box = node('article','finding '+kind);
+    const head = node('div','title-row');
+    const mark = node('span','mark');
+    mark.append(icon(kind === 'collision' ? 'collision' : 'warning'));
+    head.append(mark,node('h3','',t(kind)),node('span','gap'),
+      node('span','kind',entries.length === 1 ? t('occurrence') : t('occurrences',entries.length)));
+    const diagram = node('div','diagram');
+    const origins = node('div','entries');
+    const samples = kind === 'collision' ? [entries[0],entries[group.second]] : [entries[0]];
+    for (const e of samples) {
+      const origin = button('',()=>jump(e),'origin');
+      const place = node('div','place');
+      const path = node('code','',e.path);
+      place.append(path,node('span','',t('line',e.line)));
+      origin.append(place,digits(e.raw,value));
+      label(origin,e.path+' · '+t('at',e.line)+' · '+e.raw);
+      origins.append(origin);
+    }
+    const output = node('div','output');
+    output.append(digits(value));
+    diagram.append(node('div','caption',t('raw')),node('div','caption',t('js')),origins,
+      connector(samples.length === 2),output);
+    box.append(head,node('p','description',t(kind+'Text',group.distinct)),diagram);
+    if (stored && stored !== value) {
+      const exact = node('div','exact',t('exact'));
+      exact.append(node('code','',stored));
+      box.append(exact);
+    }
+    const details = node('details','detail');
+    const summary = node('summary','',entries.length > samples.length ?
+      t('more',entries.length-samples.length) : t('why'));
+    summary.prepend(icon('down'));
+    details.append(summary,node('p','',stored ? t('explanation') : t('nonfinite')));
+    let shown = 0;
+    function more() {
+      const end = Math.min(shown+25,entries.length);
+      for (;shown<end;shown++) {
+        const e = entries[shown];
+        const row = button('',()=>jump(e),'trace');
+        row.append(node('span','',t('line',e.line)),node('code','',e.path),node('code','',e.raw),node('span','',t(e.change)));
+        details.append(row);
+      }
+      if (shown<entries.length) details.append(button(t('showMore'),event=>{
+        event.currentTarget.remove();
+        more();
+      }));
+    }
+    details.addEventListener('toggle',()=>{ if (details.open && !shown) more(); });
+    box.append(details);
+    return box;
+  }
+  function moreFindings() {
+    const end = Math.min(rendered+25,model.findings.length);
+    while (rendered < end) list.append(finding(model.findings[rendered++]));
+    if (rendered<model.findings.length) list.append(button(t('showMore'),event=>{
+      event.currentTarget.remove();
+      moreFindings();
+    }));
+  }
+  function message(style, symbol, title, body, action) {
+    const box = node('div','message '+style);
+    const mark = node('span','mark');
+    mark.append(icon(symbol));
+    box.append(mark,node('h3','',title),node('p','',body));
+    if (action) box.append(action);
+    list.append(box);
+  }
+  function pending() {
+    clearTimeout(timer);
+    model = problem = null;
+    source.classList.remove('layered');
+    $('mirror').replaceChildren();
+    for (const id of ['report','quote','format']) $(id).disabled = true;
+    $('status').textContent = t('checking');
+    $('status').className = '';
+    list.replaceChildren();
+    $('count').hidden = true;
+    $('summary').textContent = '';
+  }
+  function scan() {
+    pending();
+    const text = source.value;
+    const empty = !text.length || (text.length <= limits.chars && /^[\t\n\r ]*$/.test(text));
+    if (!empty) {
+      try { model = analyze(text,{tokens:true}); }
+      catch (e) { if (!(e instanceof IDLens.ScanError)) throw e; problem = e; }
+    }
+    paint(text);
+    locate();
+    $('size').textContent = bytes(new Blob([text]).size);
+    $('status').className = model ? 'ok' : empty ? '' : 'bad';
+    $('status').textContent = t(model ? 'valid' : empty ? 'empty' : 'invalid');
+    $('clear').disabled = $('copy-source').disabled = !text;
+    $('format').disabled = $('report').disabled = !model;
+    $('quote').disabled = !model?.stats.unsafe;
+    if (empty) {
+      message('blank','braces',t('noInput'),t('noInputBody'),button(t('tryIt'),()=>loadExample(0)));
+    } else if (problem) {
+      const {code,line,column,offset} = problem;
+      message('','warning',t('problem'),t(code),button(t('location',line,column),()=>{
+        jump({start:offset,end:offset+1,line,column});
+      }));
+    } else {
+      const {stats,findings} = model;
+      $('count').hidden = false;
+      $('count').textContent = findings.length;
+      $('summary').textContent = stats.integers === 1 ? t('one',stats.unsafe) : t('count',stats.integers,stats.unsafe);
+      rendered = 0;
+      if (findings.length) moreFindings();
+      else message('success','check',t('clean'),t(stats.integers ? 'cleanBody' : 'zero'));
+    }
+  }
+  function bytes(size) {
+    return size < 1024 ? size+' B' : (size/1024).toFixed(1)+' KB';
+  }
+
+  // Only the source view is editable. Quoting and reports are derived copies.
+  function reportText() {
+    const text = ['ID Lens · ' + $('summary').textContent];
+    for (const group of model.findings) {
+      text.push('',t(group.kind)+' → '+group.value);
+      if (group.stored && group.stored !== group.value) text.push(t('exact')+' = '+group.stored);
+      for (const e of group.entries) text.push('  '+t('location',e.line,e.column)+'  '+e.path+' = '+e.raw+'  ('+t(e.change)+')');
+    }
+    return text.join('\n');
+  }
+  function preview() {
+    const result = quoteUnsafe(source.value);
+    const area = node('textarea');
+    area.readOnly = true;
+    area.spellcheck = false;
+    area.value = result;
+    area.setAttribute('aria-label',t('preview'));
+    const actions = node('div','row');
+    actions.append(button(t('copy'),()=>copy(result),'primary','copy'),
+      button(t('download'),()=>{
+        const url = URL.createObjectURL(new Blob([result],{type:'application/json'}));
+        const link = node('a');
+        link.download = 'id-lens-quoted.json';
+        link.href = url;
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }));
+    modal(t('preview'),node('p','',t('previewInfo',model.stats.unsafe)),area,actions);
+  }
+  function help() {
+    const sections = [];
+    for (let i=1;i<=4;i++) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
+    modal(t('help'),...sections);
+  }
+  async function fileInput(file) {
+    if (!file) return;
+    const id = ++serial;
+    if (file.size > limits.chars*4) return toast(t('INPUT_LIMIT'));
+    try {
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      if (id !== serial) return;
+      if (text.length > limits.chars) return toast(t('INPUT_LIMIT'));
+      load(text,file.name);
+    } catch { if (id === serial) toast(t('fileError')); }
+  }
+
+  let feed, requests = [], search;
+  function showRequests() {
+    const rows = $('request-list');
+    if (!rows) return;
+    rows.replaceChildren();
+    const q = search.value.trim().toLowerCase();
+    for (const req of requests) {
+      if (!(req.method+' '+req.status+' '+req.name).toLowerCase().includes(q)) continue;
+      const b = button('',async()=>{
+        const id = ++serial;
+        b.disabled = true;
+        const note = $('network-info');
+        note.textContent = t('waiting');
+        try {
+          const text = await req.content(limits.chars);
+          if (id !== serial || !dialog.open || !requests.includes(req)) return;
+          dialog.close();
+          load(text,req.name);
+        } catch (e) {
+          if (id === serial) note.textContent = t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'NO_BODY');
+        } finally { b.disabled = false; }
+      },'request');
+      b.append(node('span','',req.method),node('span','',req.status),node('code','',req.name));
+      b.title = req.time || req.name;
+      rows.append(b);
+    }
+    if (!rows.childElementCount) rows.append(node('p','',t('noNetwork')));
+  }
+  function refreshRequests() {
+    feed.refresh().catch(()=>{
+      if ($('network-info')) $('network-info').textContent = t('NO_BODY');
+    });
+  }
+  function network() {
+    const row = node('div','row');
+    search = node('input');
+    search.id = 'filter';
+    search.type = 'search';
+    search.placeholder = t('filters');
+    search.setAttribute('aria-label',t('filters'));
+    search.addEventListener('input',showRequests);
+    row.append(search,button(t('refresh'),refreshRequests),button(t('clearList'),()=>feed.clear()));
+    const note = node('p','',t('networkHelp'));
+    note.id = 'network-info';
+    note.setAttribute('role','status');
+    const rows = node('div');
+    rows.id = 'request-list';
+    modal(t('network'),note,row,rows);
+    showRequests();
+    search.focus();
+  }
+  function hideMenu() {
+    $('samples').setAttribute('aria-expanded','false');
+    $('sample-menu').hidden = true;
+  }
+  $('samples').addEventListener('click',()=>{
+    const open = $('sample-menu').hidden;
+    $('sample-menu').hidden = !open;
+    $('samples').setAttribute('aria-expanded',String(open));
+  });
+  document.addEventListener('click',event=>{
+    if (!$('samples').contains(event.target)) hideMenu();
+  });
+  document.addEventListener('keydown',e=>{
+    if (e.key === 'Escape' && !$('sample-menu').hidden) { hideMenu(); $('samples').focus(); }
+  });
+  $('help').onclick = help;
+  $('close').onclick = ()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    serial++;
+    $('dialog-body').replaceChildren();
+  });
+  $('open').onclick = ()=>$('file').click();
+  $('file').onchange = () => { fileInput($('file').files[0]); $('file').value = ''; };
+  document.addEventListener('dragover',e=>{
+    if (e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+      if (!dialog.open) $('drop').hidden = false;
+    }
+  });
+  document.addEventListener('dragleave',e=>{ if (!e.relatedTarget) $('drop').hidden = true; });
+  document.addEventListener('drop',e=>{
+    $('drop').hidden = true;
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    if (!dialog.open) fileInput(e.dataTransfer.files[0]);
+  });
+  $('format').onclick = ()=>{
+    try { load(format(source.value),$('input-title').textContent,!$('sample-label').hidden); }
+    catch (e) { toast(t(e.code)); }
+  };
+  $('clear').onclick = ()=>{load('',t('edited'));source.focus();};
+  $('copy-source').onclick = ()=>copy(source.value);
+  $('report').onclick = ()=>copy(reportText());
+  $('quote').onclick = preview;
+  $('theme').onclick = ()=>{dark = !dark;theme();};
+  $('lang').onclick = ()=>{lang = 1-lang;localize();scan();};
+  source.oninput = ()=>{
+    serial++;
+    $('sample-label').hidden = true;
+    $('input-title').textContent = $('input-title').title = t('edited');
+    pending();
+    timer = setTimeout(scan,130);
+  };
+  source.addEventListener('scroll',scrollCode);
+  source.addEventListener('selectionchange',locate);
+  new ResizeObserver(syncMirror).observe(source);
+  document.querySelectorAll('[data-icon]').forEach(i=>i.append(icon(i.dataset.icon)));
+  localize();
+  theme();
+  const api = globalThis.chrome?.devtools?.network;
+  if (api) {
+    $('network').hidden = false;
+    $('network').onclick = network;
+    feed = window.IDNetwork.createFeed(api,rows=>{
+      requests = rows;
+      $('requests').textContent = rows.length;
+      if (dialog.open) showRequests();
+    });
+    refreshRequests();
+  }
+  const selectedCase = () => Math.max(0,examples.findIndex(item => '#'+item.slug === location.hash));
+  loadExample(selectedCase());
+  if (demo) window.addEventListener('hashchange',()=>loadExample(selectedCase()));
+})();
+
+</script>
+</body>
+</html>
