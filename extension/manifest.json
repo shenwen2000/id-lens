@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ID Lens – JSON precision inspector",
+  "version": "0.1.0",
+  "description": "Find integer collisions and rounding in JSON responses. Compare raw digits with JavaScript values locally in DevTools.",
+  "devtools_page": "devtools.html",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": { "default_title": "Open ID Lens" },
+  "background": { "service_worker": "action.js" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'"
+  }
+}
