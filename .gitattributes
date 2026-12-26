@@ -2,4 +2,6 @@
 *.png binary
 *.zip binary
 docs/index.html linguist-generated=true
+docs/compare/index.html linguist-generated=true
+compat/results.json linguist-generated=true
 extension/cases.js linguist-generated=true

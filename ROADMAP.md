@@ -10,6 +10,10 @@ ID Lens starts with raw JSON because once a parser has rounded a number the orig
 - A [browser demo](https://shenwen2000.github.io/id-lens/), DevTools panel, offline file and CLI with machine-readable results.
 - [Seven public fixtures](cases/catalog.json) covering identifiers, timestamps, numeric notation and safe counterexamples.
 
+## New on main
+
+The [parser comparison](https://shenwen2000.github.io/id-lens/compare/#repeat) runs seven shared fixtures through JavaScript and Python. The [replay commands](compat/) check types, stored values, printed differences and distinct key counts. The Pages site shows saved results. The downloadable v0.1.0 inspector checks JavaScript only.
+
 ## Next proposals
 
 These are design proposals, with acceptance criteria for deciding when they are useful.
@@ -19,7 +23,7 @@ These are design proposals, with acceptance criteria for deciding when they are 
 | Two unrelated fields happen to collide | Optional path scope such as `$.orders[*].id` | The two orders still collide. An unrelated cursor is excluded. Default whole-document results stay unchanged. |
 | A developer cannot tell at which step digits changed | Compare an original response with a reserialized payload | A report points to the first changed path and distinguishes rounding from removal or a type change. |
 | A log has one JSON record per line | Stream JSON Lines through the CLI | Report original line numbers and bound memory per record. State explicitly whether cross-line collisions are checked. |
-| Product teams use more than one parser | Portable fixture format with exact inputs and expected outcomes, starting with JavaScript and Python | Two adapters can consume the same fixture and show their differences without converting values through a shared lossy parser. |
+| Different clients use different decoders | Add a Go adapter to the [comparison suite](compat/) | Read each raw fixture with the default decoder and with `UseNumber`. Explain which values are compared as text and which as numbers. |
 
 ## Small first contributions
 

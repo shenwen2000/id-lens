@@ -1,6 +1,7 @@
 'use strict';
 globalThis.IDStrings = {
   tag: ['JSON precision inspector','JSON 整数精度检查'],
+  compare: ['JS vs Python ↗','对比 Python ↗'],
   local: ['Local only','仅在本机处理'], theme: ['Switch theme','切换外观'], help: ['How it works','使用说明'],
   network: ['Network','网络请求'], open: ['Open file','打开文件'], samples: ['Examples','示例'],
   report: ['Copy report','复制报告'], quote: ['Quote unsafe integers','将不安全整数转为字符串'],

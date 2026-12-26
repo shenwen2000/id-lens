@@ -18,6 +18,10 @@ node bin/id-lens.cjs --json cases/uint64.json
 
 The last command should exit with status 1 for the provided uint64 example. This is the expected finding. Commit the generated `extension/cases.js` and `docs/index.html` with changes to the fixtures or panel. Keep the release archives under `dist/` out of Git.
 
+## Compare parsers
+
+The [compatibility suite](compat/) measures selected fields on synthetic fixtures. To reproduce both adapters, run `node compat/check.cjs --check python3`. Ordinary builds use the stored results and do not require Python. To rebuild only the public pages and examples, use `node scripts/build.cjs --site`. Commit changes to `docs/compare/index.html` along with their source.
+
 ## Work on the inspector
 
 | Path | Role |
@@ -27,6 +31,7 @@ The last command should exit with status 1 for the provided uint64 example. This
 | [extension/panel.js](extension/panel.js) | Browser UI and navigation to source positions |
 | [bin/id-lens.cjs](bin/id-lens.cjs) | Terminal output and process exit status |
 | [scripts/build.cjs](scripts/build.cjs) | Local packaging and the public demo |
+| [compat/](compat/) | Parser adapters, observed values and the bilingual comparison page |
 
 Open `extension/panel.html` locally during UI work. For network changes, load `extension/` as an unpacked Chrome extension and reopen DevTools after reloading it. Inspect a synthetic response and confirm that navigation clears the request list. For CLI changes, exercise both stdin and file input.
 

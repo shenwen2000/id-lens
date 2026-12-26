@@ -59,6 +59,9 @@ header { border-bottom:1px solid var(--line); background:var(--paper); }
 .gap { flex:1; }
 #demo-repo { margin-right:10px; color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }
 #demo-repo:hover { color:var(--accent); text-decoration:underline; }
+#demo-compare { margin-inline:4px; font-size:13px; font-weight:600; color:var(--ink); text-underline-offset:3px; }
+#demo-compare:hover { color:var(--accent); }
+@media (max-width:420px) { #demo-compare { font-size:12px; margin-inline:0; } }
 .menu { max-height:min(62dvh,390px); overflow-y:auto; }
 @media (max-width:370px) { #demo-repo { font-size:12px; margin-right:2px; } }
 .local { font-size:12px; font-weight:500; gap:6px; color:var(--dim); padding-right:17px; margin-right:4px; border-right:1px solid var(--line); }
@@ -292,6 +295,7 @@ dialog::backdrop { background:#09111e63; }
           <button id="samples" aria-expanded="false" aria-controls="sample-menu"><i data-icon="flask"></i><span data-t="samples"></span><i data-icon="down"></i></button>
           <div id="sample-menu" class="menu" hidden></div>
         </div>
+        <a id="demo-compare" data-paired="orders repeat strings timestamp uint64 boundary scientific" data-t="compare" hidden></a>
       </div>
       <div class="row actions">
         <button id="report" disabled><i data-icon="copy"></i><span data-t="report"></span></button>
@@ -652,6 +656,7 @@ dialog::backdrop { background:#09111e63; }
 'use strict';
 globalThis.IDStrings = {
   tag: ['JSON precision inspector','JSON 整数精度检查'],
+  compare: ['JS vs Python ↗','对比 Python ↗'],
   local: ['Local only','仅在本机处理'], theme: ['Switch theme','切换外观'], help: ['How it works','使用说明'],
   network: ['Network','网络请求'], open: ['Open file','打开文件'], samples: ['Examples','示例'],
   report: ['Copy report','复制报告'], quote: ['Quote unsafe integers','将不安全整数转为字符串'],
@@ -762,6 +767,7 @@ globalThis.IDCases = [
   const source = $('source'), dialog = $('dialog'), list = $('list');
   const examples = window.IDCases;
   const demo = document.getElementById('demo-repo');
+  const compare = document.getElementById('demo-compare');
   const paths = {
     shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
     help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
@@ -855,6 +861,7 @@ globalThis.IDCases = [
   }
   function loadExample(i) {
     const { raw, slug } = examples[i];
+    if (compare) compare.dataset.slug = slug;
     load(format(raw),slug+'.json',true);
     // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
     if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
@@ -1031,6 +1038,10 @@ globalThis.IDCases = [
   }
   function pending() {
     clearTimeout(timer);
+    if (compare) {
+      compare.hidden = true;
+      compare.removeAttribute('href');
+    }
     model = problem = null;
     source.classList.remove('layered');
     $('mirror').replaceChildren();
@@ -1043,6 +1054,10 @@ globalThis.IDCases = [
   }
   function scan() {
     pending();
+    if (compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
+      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
+      compare.hidden = false;
+    }
     const text = source.value;
     const empty = !text.length || (text.length <= limits.chars && /^[\t\n\r ]*$/.test(text));
     if (!empty) {
@@ -1220,7 +1235,15 @@ globalThis.IDCases = [
   $('report').onclick = ()=>copy(reportText());
   $('quote').onclick = preview;
   $('theme').onclick = ()=>{dark = !dark;theme();};
-  $('lang').onclick = ()=>{lang = 1-lang;localize();scan();};
+  $('lang').onclick = ()=>{
+    lang = 1-lang;
+    if (demo) {
+      const hash = examples.some(item => '#'+item.slug === location.hash) ? location.hash : '';
+      history.replaceState(null, '', '?lang=' + (lang ? 'zh' : 'en') + hash);
+    }
+    localize();
+    scan();
+  };
   source.oninput = ()=>{
     serial++;
     $('sample-label').hidden = true;

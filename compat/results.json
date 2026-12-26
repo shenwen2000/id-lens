@@ -1,0 +1,367 @@
+{
+  "fields": {
+    "orders": [
+      {
+        "path": [
+          "orders",
+          0,
+          "id"
+        ],
+        "literal": "9007199254740992"
+      },
+      {
+        "path": [
+          "orders",
+          1,
+          "id"
+        ],
+        "literal": "9007199254740993"
+      }
+    ],
+    "repeat": [
+      {
+        "path": [
+          "order_id"
+        ],
+        "literal": "9007199254740993"
+      },
+      {
+        "path": [
+          "events",
+          0,
+          "order_id"
+        ],
+        "literal": "9007199254740993.00"
+      },
+      {
+        "path": [
+          "events",
+          1,
+          "order_id"
+        ],
+        "literal": "9.007199254740993e15"
+      }
+    ],
+    "strings": [
+      {
+        "path": [
+          "orders",
+          0,
+          "id"
+        ],
+        "literal": "\"9007199254740992\""
+      },
+      {
+        "path": [
+          "orders",
+          1,
+          "id"
+        ],
+        "literal": "\"9007199254740993\""
+      }
+    ],
+    "timestamp": [
+      {
+        "path": [
+          "events",
+          0,
+          "time_ns"
+        ],
+        "literal": "1735689600000000000"
+      },
+      {
+        "path": [
+          "events",
+          1,
+          "time_ns"
+        ],
+        "literal": "1735689600000000001"
+      }
+    ],
+    "uint64": [
+      {
+        "path": [
+          "records",
+          0,
+          "id"
+        ],
+        "literal": "18446744073709551614"
+      },
+      {
+        "path": [
+          "records",
+          1,
+          "id"
+        ],
+        "literal": "18446744073709551615"
+      }
+    ],
+    "boundary": [
+      {
+        "path": [
+          "safe"
+        ],
+        "literal": "9007199254740991"
+      },
+      {
+        "path": [
+          "power_of_two"
+        ],
+        "literal": "9007199254740992"
+      },
+      {
+        "path": [
+          "display_changes"
+        ],
+        "literal": "1000000000000000128"
+      }
+    ],
+    "scientific": [
+      {
+        "path": [
+          "measurements",
+          0
+        ],
+        "literal": "9.007199254740992e15"
+      },
+      {
+        "path": [
+          "measurements",
+          1
+        ],
+        "literal": "9007199254740993.00"
+      },
+      {
+        "path": [
+          "measurements",
+          2
+        ],
+        "literal": "1e400"
+      }
+    ]
+  },
+  "javascript": {
+    "runtime": "Node.js 24.14.0",
+    "cases": {
+      "orders": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "string",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "string",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "number",
+            "stored": "1735689600000000000"
+          },
+          {
+            "type": "number",
+            "stored": "1735689600000000000"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "number",
+            "stored": "18446744073709551616",
+            "display": "18446744073709552000"
+          },
+          {
+            "type": "number",
+            "stored": "18446744073709551616",
+            "display": "18446744073709552000"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "number",
+            "stored": "9007199254740991"
+          },
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "1000000000000000128",
+            "display": "1000000000000000100"
+          }
+        ]
+      },
+      "scientific": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "number",
+            "stored": "Infinity"
+          }
+        ]
+      }
+    }
+  },
+  "python": {
+    "runtime": "CPython 3.12.16",
+    "cases": {
+      "orders": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "int",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "int",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "int",
+            "stored": "9007199254740993"
+          },
+          {
+            "type": "float",
+            "stored": "9007199254740992",
+            "display": "9007199254740992.0"
+          },
+          {
+            "type": "float",
+            "stored": "9007199254740992",
+            "display": "9007199254740992.0"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "str",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "str",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "int",
+            "stored": "1735689600000000000"
+          },
+          {
+            "type": "int",
+            "stored": "1735689600000000001"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "int",
+            "stored": "18446744073709551614"
+          },
+          {
+            "type": "int",
+            "stored": "18446744073709551615"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "int",
+            "stored": "9007199254740991"
+          },
+          {
+            "type": "int",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "int",
+            "stored": "1000000000000000128"
+          }
+        ]
+      },
+      "scientific": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "float",
+            "stored": "9007199254740992",
+            "display": "9007199254740992.0"
+          },
+          {
+            "type": "float",
+            "stored": "9007199254740992",
+            "display": "9007199254740992.0"
+          },
+          {
+            "type": "float",
+            "stored": "Infinity",
+            "display": "inf"
+          }
+        ]
+      }
+    }
+  }
+}

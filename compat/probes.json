@@ -1,0 +1,9 @@
+{
+  "orders": [["orders",0,"id"], ["orders",1,"id"]],
+  "repeat": [["order_id"], ["events",0,"order_id"], ["events",1,"order_id"]],
+  "strings": [["orders",0,"id"], ["orders",1,"id"]],
+  "timestamp": [["events",0,"time_ns"], ["events",1,"time_ns"]],
+  "uint64": [["records",0,"id"], ["records",1,"id"]],
+  "boundary": [["safe"], ["power_of_two"], ["display_changes"]],
+  "scientific": [["measurements",0], ["measurements",1], ["measurements",2]]
+}

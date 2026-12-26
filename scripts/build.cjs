@@ -15,7 +15,10 @@ const write = (name,data) => {
 function snapshot(name,body) {
   if (process.argv.includes('--check')) {
     if (read(name).toString('utf8') !== body) throw Error(name+' is stale. Run npm run build.');
-  } else fs.writeFileSync(path.join(root,name),body);
+  } else {
+    fs.mkdirSync(path.dirname(path.join(root,name)),{recursive:true});
+    fs.writeFileSync(path.join(root,name),body);
+  }
 }
 fs.mkdirSync(target,{recursive:true});
 if (JSON.parse(ext('manifest.json')).version !== version) throw Error('Manifest version does not match package.json');
@@ -43,6 +46,9 @@ const offline = ext('panel.html')
   })
   .replace('</body>',()=>'<script>\n'+scripts.join('\n')+'\n</script>\n</body>');
 if (scripts.length !== 5 || /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
+const results = JSON.parse(read('compat/results.json'));
+require('../compat/check.cjs').verify(results);
+const paired = Object.keys(results.fields).join(' ');
 const demo = offline
   .replace('<title>', [
     '<meta name="description" content="Find 64-bit IDs that collide in JavaScript. Inspect raw JSON locally with ID Lens.">',
@@ -50,10 +56,19 @@ const demo = offline
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">',
     '<title>'
   ].join('\n  '))
-  .replace('<span class="local">','<a id="demo-repo" href="https://github.com/shenwen2000/id-lens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>\n      <span class="local">');
+  .replace('<span class="local">','<a id="demo-repo" href="https://github.com/shenwen2000/id-lens" target="_blank" rel="noopener noreferrer">GitHub ↗</a>\n      <span class="local">')
+  .replace('          <div id="sample-menu" class="menu" hidden></div>\n        </div>',
+    '$&\n        <a id="demo-compare" data-paired="'+paired+'" data-t="compare" hidden></a>');
+if (!demo.includes('id="demo-compare"')) throw Error('Inspector comparison link missing');
 snapshot('docs/index.html',demo);
-if (process.argv.includes('--check')) {
-  console.log('Generated examples and Pages demo are current.');
+
+// Replay recorded results. Building the demo never needs Python or a network connection.
+const comparison = read('compat/page.html').toString('utf8')
+  .replaceAll('__ID_LENS_ICON__',logo)
+  .replace('/* RESULTS */ null',()=>JSON.stringify(results).replaceAll('<','\\u003c'));
+snapshot('docs/compare/index.html',comparison);
+if (process.argv.includes('--check') || process.argv.includes('--site')) {
+  console.log('Generated examples, inspector and parser comparison are current.');
   process.exit(0);
 }
 write('ID-Lens.html',offline);
@@ -99,7 +114,9 @@ const files = ['manifest.json','action.js','devtools.html','devtools.js',
 write('id-lens-extension-v'+version+'.zip',archive(files.map(f=>[f,read('extension/'+f)])));
 
 const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
-  'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs',
+  'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs','test/compat.test.cjs',
+  'compat/README.md','compat/check.cjs','compat/javascript.cjs','compat/python.py',
+  'compat/page.html','compat/probes.json','compat/results.json','docs/compare/index.html',
   'README.md','README.zh-CN.md','LICENSE','.gitignore','.gitattributes','docs/preview.png',
   'CONTRIBUTING.md','ROADMAP.md','docs/index.html','docs/cover.svg','docs/.nojekyll',
   '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/case.md',

@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://shenwen2000.github.io/id-lens/?lang=zh#orders"><strong>在线体验 ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/compare/?lang=zh#repeat">JS 与 Python 对比</a> &nbsp; · &nbsp;
   <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/id-lens-extension-v0.1.0.zip">下载 Chrome 扩展</a> &nbsp; · &nbsp;
   <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/ID-Lens.html">单文件离线版</a> &nbsp; · &nbsp;
   <a href="ROADMAP.md">路线图</a> &nbsp; · &nbsp;
@@ -30,7 +31,13 @@ console.log(byId.size)      // 1
 
 [![ID Lens 定位到两个发生碰撞的订单 ID 和一个被舍入的分页游标](docs/preview.png)](https://shenwen2000.github.io/id-lens/?lang=zh#orders)
 
-## 点开就能复现
+## 同一份 JSON，会得到几个键？
+
+两个 ID 在 JavaScript 里可能合成一个键。反过来，**同一个 ID 在 Python 里也可能变成两个键**。把 `9007199254740993` 写成 `9007199254740993.00`，Python 默认解析器就会将它读成发生了舍入的浮点数。
+
+[并排查看两种语言的实际存储值 →](https://shenwen2000.github.io/id-lens/compare/?lang=zh#repeat) · [复现测试结果](compat/)
+
+对比页展示 7 组示例的实测记录。检查器使用 JavaScript 在本机分析你自己的 JSON。
 
 | 示例 | 观察结果 |
 | --- | --- |
@@ -125,6 +132,6 @@ npm test
 node scripts/build.cjs --check
 ```
 
-构建会在 `dist/` 生成离线 HTML、扩展 ZIP 和源码 ZIP。欢迎查看[贡献指南](CONTRIBUTING.md)和[项目路线图](ROADMAP.md)，下一步计划包括按字段路径检查、对比处理前后的 JSON，以及跨解析器验证。
+构建会在 `dist/` 生成离线 HTML、扩展 ZIP 和源码 ZIP。欢迎查看[贡献指南](CONTRIBUTING.md)和[项目路线图](ROADMAP.md)，下一步计划包括按字段路径检查、对比处理前后的 JSON，以及接入更多解析器。
 
 [版本下载](https://github.com/shenwen2000/id-lens/releases) · [MIT 许可证](LICENSE)

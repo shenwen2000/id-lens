@@ -5,6 +5,7 @@
   const source = $('source'), dialog = $('dialog'), list = $('list');
   const examples = window.IDCases;
   const demo = document.getElementById('demo-repo');
+  const compare = document.getElementById('demo-compare');
   const paths = {
     shield:'M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M8.5 12l2.5 2.5 4.5-5',
     help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.8 2.4Q12 12.6 12 14M12 17h.01',
@@ -98,6 +99,7 @@
   }
   function loadExample(i) {
     const { raw, slug } = examples[i];
+    if (compare) compare.dataset.slug = slug;
     load(format(raw),slug+'.json',true);
     // Only pre-defined public examples can be linked. Never put pasted JSON in a URL.
     if (demo && location.hash !== '#'+slug) history.replaceState(null,'','#'+slug);
@@ -274,6 +276,10 @@
   }
   function pending() {
     clearTimeout(timer);
+    if (compare) {
+      compare.hidden = true;
+      compare.removeAttribute('href');
+    }
     model = problem = null;
     source.classList.remove('layered');
     $('mirror').replaceChildren();
@@ -286,6 +292,10 @@
   }
   function scan() {
     pending();
+    if (compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
+      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
+      compare.hidden = false;
+    }
     const text = source.value;
     const empty = !text.length || (text.length <= limits.chars && /^[\t\n\r ]*$/.test(text));
     if (!empty) {
@@ -463,7 +473,15 @@
   $('report').onclick = ()=>copy(reportText());
   $('quote').onclick = preview;
   $('theme').onclick = ()=>{dark = !dark;theme();};
-  $('lang').onclick = ()=>{lang = 1-lang;localize();scan();};
+  $('lang').onclick = ()=>{
+    lang = 1-lang;
+    if (demo) {
+      const hash = examples.some(item => '#'+item.slug === location.hash) ? location.hash : '';
+      history.replaceState(null, '', '?lang=' + (lang ? 'zh' : 'en') + hash);
+    }
+    localize();
+    scan();
+  };
   source.oninput = ()=>{
     serial++;
     $('sample-label').hidden = true;

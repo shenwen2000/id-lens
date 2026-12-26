@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="How many keys survive JSON parsing? Compare the exact values JavaScript and Python store for the same 64-bit identifiers, timestamps and numeric literals.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>JavaScript vs Python · ID Lens</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTMiIGZpbGw9IiNmNjUyMmMiLz4KICA8ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8Y2lyY2xlIGN4PSIyMSIgY3k9IjIxIiByPSIxMS44IiBzdHJva2Utd2lkdGg9IjQuMSIvPgogICAgPHBhdGggZD0ibTI5LjYgMjkuNiA4LjUgOC41IiBzdHJva2Utd2lkdGg9IjUiLz4KICAgIDxwYXRoIGQ9Ik0xNy43IDE3LjJ2Ny42bTYuNi03LjZ2Ny42IiBzdHJva2Utd2lkdGg9IjMuMiIvPgogIDwvZz4KPC9zdmc+Cg==">
+  <style>
+    :root {
+      color-scheme:light dark;
+      --bg:#f5f6f9; --panel:#fff; --ink:#182338; --muted:#52637a; --border:#dae1eb; --focus:#255dd1;
+      --hot:#a43613; --tint:#ffeadf; --js:#f8d778; --py:#99ded2; --navy:#182336;
+      --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+      font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    }
+    @media(prefers-color-scheme:dark){
+      :root { --bg:#101723; --panel:#172131; --ink:#eff4ff; --muted:#aabace; --border:#344155; --hot:#ffb598; --tint:#4b2b24; --focus:#89b8ff; --navy:#222f43; }
+    }
+    * { box-sizing:border-box; }
+    body,p,h1 { margin:0; }
+    body { background:var(--bg); color:var(--ink); }
+    a { color:inherit; text-underline-offset:.2em; }
+    a,button { touch-action:manipulation; }
+    button { font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer; }
+    :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+    code { font-family:var(--mono); }
+    .wrap { max-width:1150px; padding-inline:36px; margin-inline:auto; }
+    header { background:var(--panel); border-bottom:1px solid var(--border); }
+    header .wrap,.brand,nav,.foot,.links,.column,.meta { display:flex; align-items:center; }
+    header .wrap { gap:22px; min-height:70px; font-size:14px; }
+    header a,.links a,nav a { text-decoration:none; }
+    .brand { gap:9px; font-size:21px; font-weight:750; letter-spacing:-.04em; }
+    #section { color:var(--muted); padding-left:18px; margin-right:auto; border-left:1px solid var(--border); }
+    #switch { font-weight:650; }
+    #github:hover,#switch:hover,.foot a:hover { text-decoration:underline; }
+    .intro { padding:38px 0 24px; }
+    .meta { color:var(--muted); font:600 13px var(--mono); letter-spacing:.02em; gap:10px; }
+    .meta b { color:var(--hot); font-size:17px; }
+    h1 { font-size:clamp(29px,3.8vw,44px); line-height:1.17; letter-spacing:-.045em; margin:9px 0 13px; text-wrap:balance; }
+    :lang(zh-CN) h1 { letter-spacing:-.015em; }
+    #intro { font-size:17px; max-width:920px; color:var(--muted); line-height:1.58; text-wrap:pretty; }
+    nav { gap:7px; flex-wrap:wrap; margin:0 0 15px; }
+    nav a { border-radius:7px; padding:7px 13px; font-size:14px; color:var(--muted); font-weight:550; border:1px solid var(--border); background:var(--panel); }
+    nav a:hover { border-color:var(--muted); }
+    nav a[aria-current] { color:var(--hot); background:var(--tint); border-color:var(--hot); }
+    .panel { border:1px solid var(--border); border-radius:16px; background:var(--panel); box-shadow:0 4px 13px #172e4f07; overflow:hidden; }
+    .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .headers { color:white; background:var(--navy); }
+    .column { padding:17px 23px; gap:8px; font-weight:650; font-size:16px; }
+    .column span:last-child { margin-left:auto; font-size:13px; font-weight:600; }
+    .column:first-child span:last-child { color:#c1cde2; }
+    .column:nth-child(2) span:last-child { color:var(--js); }
+    .column:last-child span:last-child { color:var(--py); }
+    .column+.column { border-left:1px solid #ffffff28; }
+    .cell { padding:18px 23px 21px; min-width:0; overflow-wrap:anywhere; }
+    .cell+.cell { border-left:1px solid var(--border); }
+    .row+.row { border-top:1px solid var(--border); }
+    .label,.extra { color:var(--muted); font:13px/1.5 var(--mono); }
+    .literal { font:bold clamp(15px,1.55vw,19px)/1.4 var(--mono); letter-spacing:-.035em; display:block; margin-top:4px; }
+    mark { color:var(--hot); background:var(--tint); border-radius:3px; padding:1px; }
+    .extra { margin-top:5px; font-size:12px; }
+    .mobile { display:none; }
+    .foot { gap:16px; justify-content:space-between; padding:14px 23px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
+    .foot a { flex:none; font:13px var(--mono); }
+    .links { flex-wrap:wrap; margin-top:18px; justify-content:flex-end; gap:14px; }
+    .links a { display:inline-flex; align-items:center; justify-content:center; min-height:40px; background:var(--panel); font-size:14px; border:1px solid var(--border); border-radius:8px; padding:8px 15px; font-weight:600; }
+    .links a:hover { border-color:var(--muted); }
+    .links #open { background:#c83b13; color:white; border-color:transparent; }
+    .links #open:hover { background:#a82d0c; }
+    footer { margin:24px 0 36px; border-top:1px solid var(--border); color:var(--muted); padding-top:18px; font-size:13px; display:flex; flex-wrap:wrap; gap:10px 24px; justify-content:space-between; }
+    @media (max-width:965px) {
+      .wrap { padding-inline:18px; }
+      .column,.cell,.foot { padding-inline:14px; }
+      .column { font-size:15px; }
+      .extra { font-size:11px; }
+      nav a { font-size:13px; padding:7px 10px; }
+    }
+    @media (max-width:775px) {
+      .intro { padding:23px 0 17px; }
+      #intro { font-size:15px; }
+      .grid { grid-template-columns:1fr; }
+      .headers { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .column { display:block; padding:11px 13px; font-size:14px; }
+      .column span:last-child { display:block; font-size:12px; }
+      .cell { padding:8px 14px; }
+      .cell+.cell { border:none; }
+      .cell:first-child { background:var(--bg); padding-block:11px; }
+      .cell:last-child { padding-bottom:13px; }
+      .mobile { display:inline-block; min-width:87px; color:var(--ink); font:600 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+      .literal { margin-top:1px; font-size:17px; }
+      .extra { margin-top:2px; font-size:12px; }
+      .foot { align-items:flex-start; flex-direction:column; gap:9px; }
+      .links { justify-content:space-between; gap:8px; }
+      .links a { font-size:13px; padding-inline:11px; }
+      header .wrap { min-height:59px; gap:14px; }
+      #section { display:none; }
+      .brand { margin-right:auto; }
+      .wrap { padding-inline:14px; }
+      nav { gap:6px; }
+      nav a { padding:6px 9px; }
+    }
+    @media (max-width:360px) {
+      .column { padding-inline:8px; font-size:13px; }
+      .column span:last-child { font-size:11px; }
+      .literal { font-size:15px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="../" id="home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTMiIGZpbGw9IiNmNjUyMmMiLz4KICA8ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8Y2lyY2xlIGN4PSIyMSIgY3k9IjIxIiByPSIxMS44IiBzdHJva2Utd2lkdGg9IjQuMSIvPgogICAgPHBhdGggZD0ibTI5LjYgMjkuNiA4LjUgOC41IiBzdHJva2Utd2lkdGg9IjUiLz4KICAgIDxwYXRoIGQ9Ik0xNy43IDE3LjJ2Ny42bTYuNi03LjZ2Ny42IiBzdHJva2Utd2lkdGg9IjMuMiIvPgogIDwvZz4KPC9zdmc+Cg==" alt="" width="32" height="32">ID Lens</a>
+      <span id="section"></span>
+      <a href="https://github.com/shenwen2000/id-lens/tree/main/compat" id="github">GitHub ↗</a>
+      <button id="switch"></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro" aria-live="polite">
+      <div class="meta">JSON.parse <b>×</b> json.loads</div>
+      <h1></h1>
+      <p id="intro"></p>
+    </div>
+    <nav></nav>
+    <section class="panel">
+      <div class="grid headers"></div>
+      <div id="fields"></div>
+      <div class="foot">
+        <p id="note"></p>
+        <a id="raw"></a>
+      </div>
+    </section>
+    <div class="links">
+      <a id="next"></a>
+      <a id="open"></a>
+    </div>
+    <footer>
+      <span id="versions"></span>
+      <a id="reproduce" href="https://github.com/shenwen2000/id-lens/tree/main/compat#reproduce-the-results"></a>
+    </footer>
+    <noscript>Enable JavaScript or <a href="https://github.com/shenwen2000/id-lens/tree/main/compat">read the results on GitHub</a>.</noscript>
+  </main>
+  <script>
+    'use strict';
+    const results = {"fields":{"orders":[{"path":["orders",0,"id"],"literal":"9007199254740992"},{"path":["orders",1,"id"],"literal":"9007199254740993"}],"repeat":[{"path":["order_id"],"literal":"9007199254740993"},{"path":["events",0,"order_id"],"literal":"9007199254740993.00"},{"path":["events",1,"order_id"],"literal":"9.007199254740993e15"}],"strings":[{"path":["orders",0,"id"],"literal":"\"9007199254740992\""},{"path":["orders",1,"id"],"literal":"\"9007199254740993\""}],"timestamp":[{"path":["events",0,"time_ns"],"literal":"1735689600000000000"},{"path":["events",1,"time_ns"],"literal":"1735689600000000001"}],"uint64":[{"path":["records",0,"id"],"literal":"18446744073709551614"},{"path":["records",1,"id"],"literal":"18446744073709551615"}],"boundary":[{"path":["safe"],"literal":"9007199254740991"},{"path":["power_of_two"],"literal":"9007199254740992"},{"path":["display_changes"],"literal":"1000000000000000128"}],"scientific":[{"path":["measurements",0],"literal":"9.007199254740992e15"},{"path":["measurements",1],"literal":"9007199254740993.00"},{"path":["measurements",2],"literal":"1e400"}]},"javascript":{"runtime":"Node.js 24.14.0","cases":{"orders":{"keys":1,"values":[{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"9007199254740992"}]},"repeat":{"keys":1,"values":[{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"9007199254740992"}]},"strings":{"keys":2,"values":[{"type":"string","stored":"9007199254740992"},{"type":"string","stored":"9007199254740993"}]},"timestamp":{"keys":1,"values":[{"type":"number","stored":"1735689600000000000"},{"type":"number","stored":"1735689600000000000"}]},"uint64":{"keys":1,"values":[{"type":"number","stored":"18446744073709551616","display":"18446744073709552000"},{"type":"number","stored":"18446744073709551616","display":"18446744073709552000"}]},"boundary":{"keys":3,"values":[{"type":"number","stored":"9007199254740991"},{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"1000000000000000128","display":"1000000000000000100"}]},"scientific":{"keys":2,"values":[{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"9007199254740992"},{"type":"number","stored":"Infinity"}]}}},"python":{"runtime":"CPython 3.12.16","cases":{"orders":{"keys":2,"values":[{"type":"int","stored":"9007199254740992"},{"type":"int","stored":"9007199254740993"}]},"repeat":{"keys":2,"values":[{"type":"int","stored":"9007199254740993"},{"type":"float","stored":"9007199254740992","display":"9007199254740992.0"},{"type":"float","stored":"9007199254740992","display":"9007199254740992.0"}]},"strings":{"keys":2,"values":[{"type":"str","stored":"9007199254740992"},{"type":"str","stored":"9007199254740993"}]},"timestamp":{"keys":2,"values":[{"type":"int","stored":"1735689600000000000"},{"type":"int","stored":"1735689600000000001"}]},"uint64":{"keys":2,"values":[{"type":"int","stored":"18446744073709551614"},{"type":"int","stored":"18446744073709551615"}]},"boundary":{"keys":3,"values":[{"type":"int","stored":"9007199254740991"},{"type":"int","stored":"9007199254740992"},{"type":"int","stored":"1000000000000000128"}]},"scientific":{"keys":2,"values":[{"type":"float","stored":"9007199254740992","display":"9007199254740992.0"},{"type":"float","stored":"9007199254740992","display":"9007199254740992.0"},{"type":"float","stored":"Infinity","display":"inf"}]}}}};
+    const stories = {
+      orders: [
+        ['Order IDs', 'Two orders, one JavaScript key.',
+          'The IDs differ by one. A JavaScript Map overwrites the first order. A Python dictionary keeps both because the input uses integer literals.'],
+        ['订单 ID', '两个订单，在 JavaScript 里只剩一个键。',
+          '原始 ID 只差 1。用它们作为 JavaScript Map 的键时，第二条订单会覆盖第一条。Python 将这两个数字读作整数，字典能保留两条记录。']
+      ],
+      repeat: [
+        ['One ID, three forms', 'One ID becomes two Python keys.',
+          'All three literals have the same mathematical value. Python keeps the first as an int and rounds the other two as floats. JavaScript rounds all three to the same lower number.'],
+        ['同一 ID 三种写法', '同一个 ID，在 Python 里变成了两个键。',
+          '三个数字在数学上相等。Python 把第一项读成精确的整数，另外两项按浮点数舍入。JavaScript 把三项都舍入成了同一个较小的数。']
+      ],
+      strings: [
+        ['String IDs', 'Both orders survive as strings.',
+          'The same two IDs travel inside quotes. Both parsers keep every digit. For opaque identifiers, choose one canonical string format and keep it through storage and lookup.'],
+        ['字符串 ID', '改用字符串，两个订单都保留了。',
+          '给同一对 ID 加上引号，两种解析器都保留了每一位。建议从接口输出到存储和查询都使用统一的标识符字符串格式。']
+      ],
+      timestamp: [
+        ['Timestamps', 'A nanosecond disappears.',
+          'One event follows the other by a single nanosecond. JavaScript reads them as simultaneous. The default Python decoder preserves both integer timestamps.'],
+        ['时间戳', '消失的一纳秒。', '两个事件相差一纳秒。JavaScript 读到的时间完全相同，Python 默认解析器保留了两个整数时间戳。']
+      ],
+      uint64: [
+        ['uint64', 'Two IDs round past the uint64 limit.',
+          'The largest two unsigned 64-bit integers both round to 2⁶⁴ in JavaScript. The decimal text JavaScript prints is different again. Python keeps both original integers.'],
+        ['uint64', '两个 ID 舍入后都越过了 uint64 上限。',
+          '最大的两个 64 位无符号整数在 JavaScript 中都舍入为 2⁶⁴。把它转为十进制文本时，末尾数字又发生了变化。Python 读到了两个原始整数。']
+      ],
+      boundary: [
+        ['Safe range', 'An exact integer can print differently.',
+          'Both parsers store all three integers exactly. Look at the final row. JavaScript prints a shorter decimal representation that still converts back to the same stored number.'],
+        ['安全范围', '存得准确，打印出来却变了。', '两种解析器都精确存储了这三个整数。注意最后一行，JavaScript 输出的十进制文本发生了变化，但仍可以解析回实际存储的那个数。']
+      ],
+      scientific: [
+        ['Exponents', 'Both parsers lose a digit here.',
+          'A decimal point or exponent sends these numbers through floating point in both parsers. The first two values merge. The last one overflows to positive infinity.'],
+        ['科学计数法', '这一次，两种解析器都丢失了精度。', '小数点或指数让两种解析器都使用了浮点数。前两项变成同一个数，最后一项溢出为正无穷。']
+      ]
+    };
+    const $ = selector => document.querySelector(selector);
+    const slugs = Object.keys(results.fields);
+    let zh = /^zh/i.test(new URLSearchParams(location.search).get('lang') || navigator.language);
+    const t = (en,cn) => zh ? cn : en;
+    const node = (tag, text, cls) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    };
+    function nameOf(path) {
+      return '$' + path.map(key => typeof key === 'number' ? '[' + key + ']'
+        : /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']').join('');
+    }
+    function cell(column, label, value, other, display) {
+      const el = node('div', undefined, 'cell');
+      const head = node('div', undefined, 'label');
+      head.append(node('span', column, 'mobile'), label);
+      const digits = node('code', undefined, 'literal');
+      if (other !== undefined && value !== other) {
+        let offset = 0;
+        while (offset < value.length && value[offset] === other[offset]) offset++;
+        digits.append(value.slice(0,offset), node('mark',value.slice(offset)));
+      } else digits.textContent = value;
+      el.append(head,digits);
+      if (display !== undefined) el.append(node('div', t('prints ', '显示为 ') + display, 'extra'));
+      return el;
+    }
+    function render() {
+      const slug = slugs.find(item => '#' + item === location.hash) || slugs[0];
+      const fields = results.fields[slug];
+      const js = results.javascript.cases[slug], py = results.python.cases[slug];
+      const language = Number(zh);
+      const [,title,intro] = stories[slug][language];
+      const columns = [t('Raw JSON','JSON 原文'), 'JavaScript', 'Python'];
+      const keys = k => t(k + (k === 1 ? ' key' : ' keys'), k + ' 个键');
+      const hints = [t(fields.length + ' fields',fields.length + ' 个字段'), keys(js.keys), keys(py.keys)];
+      document.documentElement.lang = t('en','zh-CN');
+      document.title = title + ' · ID Lens';
+      $('#section').textContent = t('Parser comparison','解析器对比');
+      $('#switch').textContent = t('中文','English');
+      $('#home').href = '../?lang=' + t('en','zh');
+      $('h1').textContent = title;
+      $('#intro').textContent = intro;
+      $('nav').setAttribute('aria-label',t('Examples','示例'));
+      $('nav').replaceChildren(...slugs.map(id => {
+        const a = node('a', stories[id][language][0]);
+        a.href = '#' + id;
+        if (id === slug) a.setAttribute('aria-current','page');
+        return a;
+      }));
+      $('.panel').setAttribute('aria-label',t('Original tokens and stored values','原始文本与实际存储的值'));
+      $('.headers').replaceChildren(...columns.map((name,i) => {
+        const el = node('div', undefined, 'column');
+        el.append(node('span',name), node('span',hints[i]));
+        return el;
+      }));
+      $('#fields').replaceChildren(...fields.map(({path,literal},i) => {
+        const a = js.values[i], b = py.values[i];
+        const row = node('div', undefined, 'grid row');
+        row.append(cell(columns[0],nameOf(path),literal),
+          cell(columns[1],a.type,a.stored,b.stored,a.display),
+          cell(columns[2],b.type,b.stored,a.stored,b.display));
+        return row;
+      }));
+      const different = fields.some((_,i) => js.values[i].stored !== py.values[i].stored);
+      $('#note').textContent = t('Keys count distinct parsed values. ','键数按解析后的值去重。') +
+        (different ? t('Highlights show where the stored values disagree.', '高亮标出了实际存储值不同的部分。')
+          : t('Both parsers store the same values here.', '两个解析器在此例中存储的值相同。'));
+      $('#raw').href = 'https://github.com/shenwen2000/id-lens/blob/main/cases/' + slug + '.json';
+      $('#raw').textContent = slug + '.json ↗';
+      $('#next').href = '#' + slugs[(slugs.indexOf(slug)+1) % slugs.length];
+      $('#next').textContent = t('Next example →','下一个示例 →');
+      $('#open').href = $('#home').href + '#' + slug;
+      $('#open').textContent = t('Open in inspector ↗','在检查器中打开 ↗');
+      $('#versions').textContent = t('Recorded with ', '实测环境　') + results.javascript.runtime + ' · ' + results.python.runtime;
+      $('#reproduce').textContent = t('Reproduce these results ↗','复现这些结果 ↗');
+    }
+    $('#switch').onclick = () => {
+      zh = !zh;
+      history.replaceState(null,'','?lang=' + t('en','zh') + location.hash);
+      render();
+    };
+    window.addEventListener('hashchange',()=>{
+      render();
+      const current = $('nav a[aria-current]');
+      current.focus({preventScroll:true});
+      if ($('h1').getBoundingClientRect().top < 0) window.scrollTo(0,0);
+    });
+    render();
+  </script>
+</body>
+</html>

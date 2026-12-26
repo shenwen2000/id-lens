@@ -47,6 +47,9 @@ header { border-bottom:1px solid var(--line); background:var(--paper); }
 .gap { flex:1; }
 #demo-repo { margin-right:10px; color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }
 #demo-repo:hover { color:var(--accent); text-decoration:underline; }
+#demo-compare { margin-inline:4px; font-size:13px; font-weight:600; color:var(--ink); text-underline-offset:3px; }
+#demo-compare:hover { color:var(--accent); }
+@media (max-width:420px) { #demo-compare { font-size:12px; margin-inline:0; } }
 .menu { max-height:min(62dvh,390px); overflow-y:auto; }
 @media (max-width:370px) { #demo-repo { font-size:12px; margin-right:2px; } }
 .local { font-size:12px; font-weight:500; gap:6px; color:var(--dim); padding-right:17px; margin-right:4px; border-right:1px solid var(--line); }

@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://shenwen2000.github.io/id-lens/#orders"><strong>Try it live ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/compare/#repeat">JS vs Python</a> &nbsp; · &nbsp;
   <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/id-lens-extension-v0.1.0.zip">Chrome extension</a> &nbsp; · &nbsp;
   <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.1.0/ID-Lens.html">Offline HTML</a> &nbsp; · &nbsp;
   <a href="ROADMAP.md">Roadmap</a> &nbsp; · &nbsp;
@@ -30,7 +31,13 @@ ID Lens reads the **original JSON text** and shows exactly which fields collide.
 
 [![ID Lens highlights two colliding order IDs and a rounded pagination cursor](docs/preview.png)](https://shenwen2000.github.io/id-lens/#orders)
 
-## Try a real failure mode
+## Same JSON, different keys
+
+Two IDs can collapse into one JavaScript key. **One ID can also split into two Python keys.** Write `9007199254740993` as `9007199254740993.00` and the default Python decoder switches from an integer to a rounded float.
+
+[Compare the stored values side by side →](https://shenwen2000.github.io/id-lens/compare/#repeat) · [Reproduce the results](compat/)
+
+The comparison shows recorded results for seven fixtures. The inspector checks your own JSON locally using JavaScript.
 
 | Open a case | What to look for |
 | --- | --- |
@@ -121,6 +128,6 @@ npm test
 node scripts/build.cjs --check
 ```
 
-The build produces the offline inspector, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for upcoming work on path filters, before-and-after comparisons and parser compatibility.
+The build produces the offline inspector, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for work on path filters, before-and-after comparisons and additional parsers.
 
 [Releases](https://github.com/shenwen2000/id-lens/releases) · [MIT license](LICENSE)
