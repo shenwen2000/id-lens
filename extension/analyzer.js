@@ -4,7 +4,7 @@
 
   const limits = Object.freeze({
     chars: 2 * 1024 * 1024, tokens: 250000, depth: 128,
-    unsafe: 10000, changes: 10000, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
+    unsafe: 10000, changes: 10000, fields: 256, numberLength: 1024, pathLength: 8192, totalPaths: 4 * 1024 * 1024
   });
 
   class ScanError extends Error {
@@ -45,11 +45,12 @@
 
   // In comparison mode, index the original values in source order instead of
   // building collision groups. Both modes share validation and token limits.
-  function scan(text, options, index) {
+  function scan(text, options, index, visit) {
     if (typeof text !== 'string') throw new TypeError('Expected raw JSON text');
     if (text.length > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
     const tokens = options.tokens ? [] : null;
     const groups = new Map();
+    const parts = visit ? [] : null;
     const stats = { numbers: 0, integers: 0, unsafe: 0, rounded: 0, overflow: 0, collisions: 0 };
     const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
     const string = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"/y;
@@ -78,7 +79,7 @@
       const matched = string.exec(text);
       if (!matched) error(isKey ? 'EXPECTED_KEY' : 'BAD_STRING');
       take(isKey ? 'key' : 'string', matched[0].length);
-      if (isKey || index) return JSON.parse(matched[0]);
+      if (isKey || index || visit) return JSON.parse(matched[0]);
     }
     function readNumber(path) {
       number.lastIndex = pos;
@@ -90,7 +91,7 @@
       if (/[.0-9eE]/.test(text[pos] || '')) error('BAD_NUMBER');
       stats.numbers++;
       const value = Number(raw);
-      if (!index && Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
+      if (!index && !visit && Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
         stats.integers++;
         return;
       }
@@ -99,7 +100,7 @@
       stats.integers++;
       if (Number.isSafeInteger(value)) return key;
       if (++stats.unsafe > limits.unsafe) error('UNSAFE_LIMIT', start);
-      if (index) return key;
+      if (index || visit) return key;
       pathChars += path.length;
       if (pathChars > limits.totalPaths) error('PATH_LIMIT', start);
       let group = groups.get(value);
@@ -128,8 +129,8 @@
       if (path.length > limits.pathLength) error('PATH_LIMIT');
       space();
       const ch = text[pos];
-      const entry = index && { line, column: pos - lineStart + 1, start: pos, key: null };
-      if (entry) index(path, entry);
+      const entry = (index || visit) && { line, column: pos - lineStart + 1, start: pos, key: null };
+      if (index) index(path, entry);
       if (ch === '"') {
         const value = readString(false);
         if (entry) {
@@ -149,6 +150,7 @@
         take('literal', literal.length);
       }
       if (entry) entry.end = pos;
+      if (visit && entry.key !== null) visit(parts, entry);
     }
     function readContainer(path, depth, ch) {
       const object = ch === '{', close = object ? '}' : ']';
@@ -157,17 +159,22 @@
       space();
       if (text[pos] === close) { take('close'); return; }
       for (let i = 0; ; i++) {
-        let segment;
+        let segment, part = i;
         if (object) {
           const keyStart = pos, key = readString(true);
+          // Some parsers replace lone surrogates, potentially selecting a different key.
+          if (visit && /[\ud800-\udfff]/u.test(key)) error('INVALID_PATH_UNICODE', keyStart);
           if (seen.has(key)) error('DUPLICATE_KEY', keyStart);
           seen.add(key);
           space();
           if (text[pos] !== ':') error('EXPECTED_COLON');
           take('colon');
           segment = property(key);
+          part = key;
         } else segment = '[' + i + ']';
+        if (parts) parts.push(part);
         readValue(path + segment, depth + 1);
+        if (parts) parts.pop();
         space();
         if (text[pos] === close) { take('close'); return; }
         if (text[pos] !== ',') error('EXPECTED_COMMA');
@@ -179,7 +186,7 @@
     readValue('$', 0);
     space();
     if (pos !== text.length) error('EXTRA_TEXT');
-    if (index) return;
+    if (index || visit) return;
 
     const findings = [];
     for (const group of groups.values()) {
@@ -191,6 +198,55 @@
     const order = { collision: 0, overflow: 1, rounded: 2, display: 3, unsafe: 4 };
     findings.sort((a, b) => order[a.kind] - order[b.kind]);
     return tokens ? { stats, findings, tokens } : { stats, findings };
+  }
+
+  // Select integer leaves by RFC 6901 JSON Pointer. Keep array indexes typed
+  // so a native adapter never has to guess whether "0" is an object key.
+  function integerFields(text, pointers = []) {
+    if (!Array.isArray(pointers)) throw new ScanError('INVALID_POINTER', '', 0);
+    if (pointers.length > limits.fields) throw new ScanError('FIELD_LIMIT', '', 0);
+    // Decode each selector once. Re-encoding a long ancestor key for every
+    // array element can otherwise dwarf the work of scanning the document.
+    const root = new Map(), match = Symbol();
+    for (const [index, pointer] of pointers.entries()) {
+      if (typeof pointer !== 'string' || (pointer !== '' && !pointer.startsWith('/')) ||
+          /~(?![01])|[\ud800-\udfff]/u.test(pointer)) {
+        throw new ScanError('INVALID_POINTER', '', 0);
+      }
+      if (pointer.length > limits.pathLength * 2) throw new ScanError('PATH_LIMIT', '', 0);
+      const segments = pointer.split('/', limits.depth + 2).slice(1);
+      if (segments.length > limits.depth) throw new ScanError('DEPTH_LIMIT', '', 0);
+      let current = root;
+      for (const part of segments) {
+        const name = part.replaceAll('~1', '/').replaceAll('~0', '~');
+        if (!current.has(name)) current.set(name, new Map());
+        current = current.get(name);
+      }
+      if (current.has(match)) throw new ScanError('DUPLICATE_POINTER', '', 0);
+      current.set(match, index);
+    }
+    const fields = [];
+    let found = 0;
+    scan(text, {}, null, (parts, entry) => {
+      let i = found;
+      if (pointers.length) {
+        let current = root;
+        for (const part of parts) {
+          current = current.get(String(part));
+          if (!current) return;
+        }
+        i = current.get(match);
+        if (i === undefined) return;
+      }
+      if (++found > limits.fields) throw new ScanError('FIELD_LIMIT', text, entry.start);
+      fields[i] = {
+        path: parts.slice(),
+        literal: text.slice(entry.start, entry.end),
+        key: (entry.type === 'number' ? 'n:' : 's:') + entry.key
+      };
+    });
+    if (pointers.length && found !== pointers.length) throw new ScanError('EXPECTED_INTEGER_AT_POINTER', text, 0);
+    return fields;
   }
 
   // Never copy a container or an unrelated string into the comparison report.
@@ -292,7 +348,7 @@
     return out.join('');
   }
 
-  const api = Object.freeze({ limits, analyze, diff, quoteUnsafe, format, ScanError });
+  const api = Object.freeze({ limits, analyze, diff, integerFields, quoteUnsafe, format, ScanError });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IDLens = api;
 })(globalThis);

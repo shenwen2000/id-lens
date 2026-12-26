@@ -9,6 +9,7 @@ declare namespace IDLens {
     depth: number;
     unsafe: number;
     changes: number;
+    fields: number;
     numberLength: number;
     pathLength: number;
     totalPaths: number;
@@ -73,6 +74,17 @@ declare namespace IDLens {
   function analyze(text: string, options?: { tokens?: boolean }): Analysis;
   function format(text: string): string;
   function quoteUnsafe(text: string): string;
+
+  interface IntegerField {
+    path: (string | number)[];
+    /** Original token including any JSON quotes or escapes. */
+    literal: string;
+    /** Equality key for the exact source value. Numeric strings stay distinct from numbers. */
+    key: string;
+  }
+
+  /** Up to 256 integer leaves in source order or the given JSON Pointer order. */
+  function integerFields(text: string, pointers?: string[]): IntegerField[];
 
   /** A present value. Non-integer strings and containers omit their contents. */
   type DiffValue = Location & (

@@ -62,7 +62,22 @@ const requiredScripts = ['analyzer.js','network.js','strings.js','cases.js','dif
 if (scripts.length !== requiredScripts.length || !requiredScripts.every(s=>scriptNames.includes(s)) ||
     /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
 const results = JSON.parse(read('compat/results.json'));
-require('../compat/check.cjs').verify(results);
+const summary = require('../compat/check.cjs').verify(results);
+const { integerFields } = require('../extension/analyzer.js');
+for (const [slug, fields] of Object.entries(results.fields)) {
+  const raw = samples.find(s => s.slug === slug).raw;
+  const selected = fields.map(f => f.path);
+  const all = integerFields(raw).map(f => f.path);
+  let command = 'node bin/id-lens.cjs --compare all cases/' + slug + '.json';
+  if (JSON.stringify(selected) !== JSON.stringify(all)) {
+    for (const parts of selected) {
+      const pointer = parts.map(k => '/' + String(k).replaceAll('~','~0').replaceAll('/','~1')).join('');
+      if (!/^\/[a-zA-Z0-9_~./-]*$/.test(pointer)) throw Error('Unsafe command argument for ' + slug);
+      command += ' --path ' + pointer;
+    }
+  }
+  summary[slug].command = command;
+}
 const paired = Object.keys(results.fields).join(' ');
 const demo = offline
   .replace('<title>', [
@@ -77,16 +92,15 @@ const demo = offline
 if (!demo.includes('id="demo-compare"')) throw Error('Inspector comparison link missing');
 snapshot('docs/index.html',demo);
 
-// Replay recorded results. Building the demo never needs Python or a network connection.
-const comparison = read('compat/page.html').toString('utf8')
-  .replaceAll('__ID_LENS_ICON__',logo)
-  .replace('/* RESULTS */ null',()=>JSON.stringify(results).replaceAll('<','\\u003c'));
+// Replay recorded results. Building the demo needs only Node.js.
+const comparison = require('../compat/html.cjs').render(results, summary);
 snapshot('docs/compare/index.html',comparison);
 if (process.argv.includes('--check') || process.argv.includes('--site')) {
   console.log('Generated examples, inspector and parser comparison are current.');
   process.exit(0);
 }
 write('ID-Lens.html',offline);
+write('ID-Lens-Parsers.html',comparison);
 
 // Small, deterministic ZIP32 archives. Fixed 1980-01-01 timestamp, UTF-8, no file extras.
 function archive(entries) {
@@ -132,11 +146,16 @@ write('id-lens-extension-v'+version+'.zip',archive([
 
 const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
   'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs','test/compat.test.cjs',
-  'test/diff.test.cjs',
+  'test/diff.test.cjs','test/fields.test.cjs','test/compare.test.cjs',
   'compat/README.md','compat/check.cjs','compat/javascript.cjs','compat/python.py',
+  'compat/runner.cjs','compat/report.cjs','compat/html.cjs','compat/replay.cjs',
+  'compat/go/README.md','compat/go/main.go','compat/go/main_test.go',
+  'compat/java/README.md','compat/java/.gitignore','compat/java/Main.java','compat/java/MainTest.java','compat/java/setup.cjs',
+  'compat/rust/README.md','compat/rust/.gitignore','compat/rust/Cargo.toml','compat/rust/Cargo.lock',
+  'compat/rust/build.rs','compat/rust/src/main.rs','compat/rust/tests/probe.rs',
   'compat/page.html','compat/probes.json','compat/results.json','docs/compare/index.html',
   'README.md','README.zh-CN.md','LICENSE','.gitignore','.gitattributes','docs/preview.png',
-  'docs/diff.png','docs/diff.md','CHANGELOG.md','extension/analyzer.d.ts',
+  'docs/diff.png','docs/parsers.png','docs/parsers.zh-CN.png','docs/diff.md','CHANGELOG.md','extension/analyzer.d.ts',
   'CONTRIBUTING.md','ROADMAP.md','docs/index.html','docs/cover.svg','docs/.nojekyll',
   '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/case.md',
   'cases/catalog.json',...samples.map(s=>'cases/'+s.slug+'.json'),

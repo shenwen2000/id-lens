@@ -5,5 +5,6 @@
   {"slug":"strings","en":"IDs as strings","zh":"字符串 ID","collisions":0,"unsafe":0,"kinds":[]},
   {"slug":"scientific","en":"Scientific notation","zh":"科学计数法","collisions":1,"unsafe":3,"kinds":["collision","overflow"]},
   {"slug":"uint64","en":"Unsigned 64-bit IDs","zh":"64 位无符号 ID","collisions":1,"unsafe":2,"kinds":["collision"]},
-  {"slug":"repeat","en":"Repeated ID, no collision","zh":"相同 ID 重复出现","collisions":0,"unsafe":3,"kinds":["rounded"]}
+  {"slug":"repeat","en":"Repeated ID, no collision","zh":"相同 ID 重复出现","collisions":0,"unsafe":3,"kinds":["rounded"]},
+  {"slug":"forms","en":"One number, three spellings","zh":"一个数的三种写法","collisions":0,"unsafe":0,"kinds":[]}
 ]

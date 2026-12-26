@@ -1,18 +1,25 @@
 {
   "name": "id-lens",
-  "version": "0.2.0",
-  "description": "Compare integer fields in two JSON documents and catch 64-bit ID collisions before JavaScript loses digits.",
+  "version": "0.3.0",
+  "description": "Trace JSON precision loss and ID collisions across JavaScript, Python, Go, Java and Rust.",
   "license": "MIT",
   "homepage": "https://shenwen2000.github.io/id-lens/",
   "repository": { "type": "git", "url": "git+https://github.com/shenwen2000/id-lens.git" },
   "bugs": { "url": "https://github.com/shenwen2000/id-lens/issues" },
-  "keywords": ["json", "json-diff", "bigint", "precision", "devtools", "cli", "int64"],
+  "keywords": ["json", "json-diff", "bigint", "precision", "devtools", "cli", "int64", "python", "go", "jackson", "serde_json"],
   "main": "extension/analyzer.js",
   "types": "extension/analyzer.d.ts",
   "bin": { "id-lens": "bin/id-lens.cjs" },
-  "files": ["bin", "extension/analyzer.js", "extension/analyzer.d.ts", "README.md", "LICENSE"],
+  "files": [
+    "bin", "extension/analyzer.js", "extension/analyzer.d.ts", "README.md", "LICENSE",
+    "compat/runner.cjs", "compat/report.cjs", "compat/javascript.cjs", "compat/python.py", "compat/README.md",
+    "compat/html.cjs", "compat/page.html", "extension/icons/lens.svg",
+    "compat/go/main.go", "compat/java/Main.java", "compat/java/setup.cjs",
+    "compat/rust/Cargo.toml", "compat/rust/Cargo.lock", "compat/rust/build.rs", "compat/rust/src/main.rs"
+  ],
   "scripts": {
     "test": "node --test",
+    "test:parsers": "node compat/check.cjs --check --all && node compat/replay.cjs",
     "build": "node scripts/build.cjs"
   },
   "engines": { "node": ">=22.2.0" }

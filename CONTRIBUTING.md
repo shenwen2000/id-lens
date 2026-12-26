@@ -27,7 +27,11 @@ The last command should exit with status 1 for the provided uint64 example. This
 
 ## Compare parsers
 
-The [compatibility suite](compat/) measures selected fields on synthetic fixtures. To reproduce both adapters, run `node compat/check.cjs --check python3`. Ordinary builds use the stored results and do not require Python. To rebuild only the public pages and examples, use `node scripts/build.cjs --site`. Commit changes to `docs/compare/index.html` along with their source.
+The [compatibility suite](compat/) measures the same fields in JavaScript, Python, Go, Java and Rust. The default tests and build use Node.js and the recorded results. You can reproduce JavaScript and Python with `node compat/check.cjs --check python3`.
+
+For a parser change, follow [the setup guide](compat/#setup) and run `npm run test:parsers`. It compares six configurations with the recorded results and exercises the CLI with file and stdin input. Each adapter directory has native test instructions. Keep toolchains, JARs, compilation caches and user data out of Git.
+
+To add a parser fixture, follow [Add a comparison](compat/#add-a-comparison). Use all languages for `node compat/check.cjs --record`, check the changed values and add the English and Chinese captions. Run `node scripts/build.cjs --site` to refresh the public pages and examples. Commit `docs/compare/index.html` with the source. For HTML report changes, include an untrusted property name and test offline, on a narrow screen, in both languages.
 
 ## Work on the inspector
 

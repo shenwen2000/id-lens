@@ -138,6 +138,29 @@
         ],
         "literal": "1e400"
       }
+    ],
+    "forms": [
+      {
+        "path": [
+          "ids",
+          0
+        ],
+        "literal": "42"
+      },
+      {
+        "path": [
+          "ids",
+          1
+        ],
+        "literal": "42.0"
+      },
+      {
+        "path": [
+          "ids",
+          2
+        ],
+        "literal": "4.2e1"
+      }
     ]
   },
   "javascript": {
@@ -246,6 +269,23 @@
           {
             "type": "number",
             "stored": "Infinity"
+          }
+        ]
+      },
+      "forms": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "number",
+            "stored": "42"
+          },
+          {
+            "type": "number",
+            "stored": "42"
+          },
+          {
+            "type": "number",
+            "stored": "42"
           }
         ]
       }
@@ -361,7 +401,520 @@
             "display": "inf"
           }
         ]
+      },
+      "forms": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "int",
+            "stored": "42"
+          },
+          {
+            "type": "float",
+            "stored": "42",
+            "display": "42.0"
+          },
+          {
+            "type": "float",
+            "stored": "42",
+            "display": "42.0"
+          }
+        ]
       }
     }
+  },
+  "go": {
+    "runtime": "Go 1.27.5 · encoding/json",
+    "cases": {
+      "orders": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          },
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          },
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          },
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "string",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "string",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "1735689600000000000",
+            "display": "1.7356896e+18"
+          },
+          {
+            "type": "float64",
+            "stored": "1735689600000000000",
+            "display": "1.7356896e+18"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "18446744073709551616",
+            "display": "1.8446744073709552e+19"
+          },
+          {
+            "type": "float64",
+            "stored": "18446744073709551616",
+            "display": "1.8446744073709552e+19"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "9007199254740991",
+            "display": "9.007199254740991e+15"
+          },
+          {
+            "type": "float64",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992e+15"
+          },
+          {
+            "type": "float64",
+            "stored": "1000000000000000128",
+            "display": "1.0000000000000001e+18"
+          }
+        ]
+      },
+      "scientific": {
+        "error": "number_out_of_range"
+      },
+      "forms": {
+        "keys": 1,
+        "values": [
+          {
+            "type": "float64",
+            "stored": "42"
+          },
+          {
+            "type": "float64",
+            "stored": "42"
+          },
+          {
+            "type": "float64",
+            "stored": "42"
+          }
+        ]
+      }
+    }
+  },
+  "goNumber": {
+    "runtime": "Go 1.27.5 · UseNumber",
+    "cases": {
+      "orders": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "json.Number",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "9007199254740993"
+          },
+          {
+            "type": "json.Number",
+            "stored": "9007199254740993.00"
+          },
+          {
+            "type": "json.Number",
+            "stored": "9.007199254740993e15"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "string",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "string",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "1735689600000000000"
+          },
+          {
+            "type": "json.Number",
+            "stored": "1735689600000000001"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "18446744073709551614"
+          },
+          {
+            "type": "json.Number",
+            "stored": "18446744073709551615"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "9007199254740991"
+          },
+          {
+            "type": "json.Number",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "json.Number",
+            "stored": "1000000000000000128"
+          }
+        ]
+      },
+      "scientific": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "9.007199254740992e15"
+          },
+          {
+            "type": "json.Number",
+            "stored": "9007199254740993.00"
+          },
+          {
+            "type": "json.Number",
+            "stored": "1e400"
+          }
+        ]
+      },
+      "forms": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "json.Number",
+            "stored": "42"
+          },
+          {
+            "type": "json.Number",
+            "stored": "42.0"
+          },
+          {
+            "type": "json.Number",
+            "stored": "4.2e1"
+          }
+        ]
+      }
+    }
+  },
+  "java": {
+    "runtime": "Java 17.0.15 · Jackson 3.3.1",
+    "cases": {
+      "orders": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "Long",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "Long",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "Long",
+            "stored": "9007199254740993"
+          },
+          {
+            "type": "Double",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992E15"
+          },
+          {
+            "type": "Double",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992E15"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "String",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "String",
+            "stored": "9007199254740993"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "Long",
+            "stored": "1735689600000000000"
+          },
+          {
+            "type": "Long",
+            "stored": "1735689600000000001"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "BigInteger",
+            "stored": "18446744073709551614"
+          },
+          {
+            "type": "BigInteger",
+            "stored": "18446744073709551615"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "type": "Long",
+            "stored": "9007199254740991"
+          },
+          {
+            "type": "Long",
+            "stored": "9007199254740992"
+          },
+          {
+            "type": "Long",
+            "stored": "1000000000000000128"
+          }
+        ]
+      },
+      "scientific": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "Double",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992E15"
+          },
+          {
+            "type": "Double",
+            "stored": "9007199254740992",
+            "display": "9.007199254740992E15"
+          },
+          {
+            "type": "Double",
+            "stored": "Infinity"
+          }
+        ]
+      },
+      "forms": {
+        "keys": 2,
+        "values": [
+          {
+            "type": "Integer",
+            "stored": "42"
+          },
+          {
+            "type": "Double",
+            "stored": "42",
+            "display": "42.0"
+          },
+          {
+            "type": "Double",
+            "stored": "42",
+            "display": "42.0"
+          }
+        ]
+      }
+    }
+  },
+  "rust": {
+    "cases": {
+      "orders": {
+        "keys": 2,
+        "values": [
+          {
+            "stored": "9007199254740992",
+            "type": "u64"
+          },
+          {
+            "stored": "9007199254740993",
+            "type": "u64"
+          }
+        ]
+      },
+      "repeat": {
+        "keys": 3,
+        "values": [
+          {
+            "stored": "9007199254740993",
+            "type": "u64"
+          },
+          {
+            "display": "9007199254740994.0",
+            "stored": "9007199254740994",
+            "type": "f64"
+          },
+          {
+            "display": "9007199254740992.0",
+            "stored": "9007199254740992",
+            "type": "f64"
+          }
+        ]
+      },
+      "strings": {
+        "keys": 2,
+        "values": [
+          {
+            "stored": "9007199254740992",
+            "type": "String"
+          },
+          {
+            "stored": "9007199254740993",
+            "type": "String"
+          }
+        ]
+      },
+      "timestamp": {
+        "keys": 2,
+        "values": [
+          {
+            "stored": "1735689600000000000",
+            "type": "u64"
+          },
+          {
+            "stored": "1735689600000000001",
+            "type": "u64"
+          }
+        ]
+      },
+      "uint64": {
+        "keys": 2,
+        "values": [
+          {
+            "stored": "18446744073709551614",
+            "type": "u64"
+          },
+          {
+            "stored": "18446744073709551615",
+            "type": "u64"
+          }
+        ]
+      },
+      "boundary": {
+        "keys": 3,
+        "values": [
+          {
+            "stored": "9007199254740991",
+            "type": "u64"
+          },
+          {
+            "stored": "9007199254740992",
+            "type": "u64"
+          },
+          {
+            "stored": "1000000000000000128",
+            "type": "u64"
+          }
+        ]
+      },
+      "scientific": {
+        "error": "number_out_of_range"
+      },
+      "forms": {
+        "keys": 2,
+        "values": [
+          {
+            "stored": "42",
+            "type": "u64"
+          },
+          {
+            "display": "42.0",
+            "stored": "42",
+            "type": "f64"
+          },
+          {
+            "display": "42.0",
+            "stored": "42",
+            "type": "f64"
+          }
+        ]
+      }
+    },
+    "runtime": "Rust 1.101.0 · serde_json 1.0.157"
   }
 }

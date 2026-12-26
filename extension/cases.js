@@ -41,6 +41,12 @@ globalThis.IDCases = [
     "en": "Repeated ID, no collision",
     "zh": "相同 ID 重复出现",
     "raw": "{\n  \"order_id\": 9007199254740993,\n  \"events\": [\n    { \"order_id\": 9007199254740993.00 },\n    { \"order_id\": 9.007199254740993e15 }\n  ]\n}"
+  },
+  {
+    "slug": "forms",
+    "en": "One number, three spellings",
+    "zh": "一个数的三种写法",
+    "raw": "{\n  \"ids\": [42, 42.0, 4.2e1]\n}"
   }
 ];
 globalThis.IDDiffCases = [

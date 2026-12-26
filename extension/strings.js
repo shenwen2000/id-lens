@@ -1,7 +1,7 @@
 'use strict';
 globalThis.IDStrings = {
   tag: ['JSON precision inspector','JSON 整数精度检查'],
-  compare: ['JS vs Python ↗','对比 Python ↗'],
+  compare: ['Compare parsers ↗','解析器对比 ↗'],
   modes: ['Inspection mode','检查模式'], inspect: ['Inspect','单份检查'], diffMode: ['Compare JSON','对比两份 JSON'],
   before: ['Before','变更前'], after: ['After','变更后'],
   openBefore: ['Open a file for Before','打开变更前的文件'], openAfter: ['Open a file for After','打开变更后的文件'],

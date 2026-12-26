@@ -5,5 +5,6 @@
   "timestamp": [["events",0,"time_ns"], ["events",1,"time_ns"]],
   "uint64": [["records",0,"id"], ["records",1,"id"]],
   "boundary": [["safe"], ["power_of_two"], ["display_changes"]],
-  "scientific": [["measurements",0], ["measurements",1], ["measurements",2]]
+  "scientific": [["measurements",0], ["measurements",1], ["measurements",2]],
+  "forms": [["ids",0], ["ids",1], ["ids",2]]
 }
