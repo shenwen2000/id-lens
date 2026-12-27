@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0](https://github.com/shenwen2000/id-lens/releases/tag/v0.4.0)
+
+### Follow an ID across records
+
+- Find collisions within and across records in [JSON Lines](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=en#orders). Jump to both original values and preview a quoted copy. Five examples include mixed namespaces, equivalent numeric spellings and negative IDs.
+- Stream UTF-8 logs through `--jsonl`. Use `--json` for one result per affected line and a final summary. [The guide](docs/lines.md) explains memory bounds, exit codes and incomplete output.
+- Choose a wildcard field path such as `$.orders[*].id` in the inspector or use `--scope` with scan, quote, diff, JSON Lines or any of the six local parser configurations. Empty selections fail explicitly in the CLI.
+- Keep separate inputs and field choices for each browser mode. Recognize `.jsonl` and `.ndjson` files and DevTools responses. No new permissions.
+- Add the [typed line scanner](extension/jsonl.d.ts) and [scope options](extension/analyzer.d.ts), `--version` and optional browser regression checks. Output pipe failures now return exit code 2 across CLI formats.
+
 ## [0.3.0](https://github.com/shenwen2000/id-lens/releases/tag/v0.3.0)
 
 ### Compare five languages

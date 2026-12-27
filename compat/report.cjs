@@ -63,11 +63,12 @@ function assess(fields, reports, slug = 'custom') {
   return { fields: fields.map(({ path, literal }) => ({ path, literal })), sourceKeys, parsers };
 }
 
-function compare(text, languages, pointers) {
+function compare(text, languages, pointers = [], { scope } = {}) {
   const raw = text.replace(/^\uFEFF/, '');
   if (Buffer.byteLength(raw) > 2 * 1024 * 1024) throw new ComparisonError('Compare accepts up to 2 MiB of UTF-8 JSON.');
   if (raw.startsWith('\uFEFF')) throw new ComparisonError('Only one leading UTF-8 BOM is allowed.');
-  const fields = integerFields(raw, pointers);
+  const fields = integerFields(raw, pointers, { scope });
+  if (!fields.length && scope !== undefined) throw new ComparisonError('NO_SCOPE_MATCH (expected an integer or integer string)');
   if (!fields.length) throw new ComparisonError('No integers or integer strings to compare.');
   const reports = capture(languages, { raw, paths: fields.map(f => f.path) });
   return assess(fields, reports);

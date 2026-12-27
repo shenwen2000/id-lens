@@ -1,20 +1,49 @@
 <p align="center">
-  <a href="https://shenwen2000.github.io/id-lens/compare/?lang=zh#orders"><img src="docs/cover.svg" width="100%" alt="ID Lens · 两个订单 ID 经 JavaScript 解析后变成了同一个数"></a>
+  <a href="https://shenwen2000.github.io/id-lens/?mode=jsonl&amp;lang=zh#orders"><img src="docs/cover.svg" width="100%" alt="ID Lens · 两个订单 ID 经 JavaScript 解析后变成了同一个数"></a>
 </p>
 
 <p align="center">
   <strong>从接口到数据库，找出 ID 在哪一步变了。</strong><br>
-  对比 JavaScript、Python、Go、Java 和 Rust 解析 JSON 时的数字精度。
+  检查 JSON 和 JSON Lines 中的 ID 碰撞，对比 JavaScript、Python、Go、Java 和 Rust 的解析结果。
 </p>
 
 <p align="center">
-  <a href="https://shenwen2000.github.io/id-lens/compare/?lang=zh#repeat"><strong>五种语言实测 ↗</strong></a> &nbsp; · &nbsp;
-  <a href="https://shenwen2000.github.io/id-lens/?lang=zh#orders">检查单份 JSON</a> &nbsp; · &nbsp;
-  <a href="https://shenwen2000.github.io/id-lens/?mode=diff&amp;lang=zh#orders">对比两份 JSON</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/id-lens-extension-v0.3.0.zip">Chrome 扩展</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/tag/v0.3.0">下载</a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/?mode=jsonl&amp;lang=zh#orders"><strong>试试逐行检查 ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/?lang=zh#orders">单份检查</a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/?mode=diff&amp;lang=zh#orders">对比 JSON</a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/compare/?lang=zh#repeat">五种语言实测</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/id-lens-extension-v0.4.0.zip">浏览器扩展</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/tag/v0.4.0">下载</a> &nbsp; · &nbsp;
   <a href="README.md">English</a>
 </p>
+
+## 为什么退款记到了另一笔订单上？
+
+第 2 行创建订单 `9007199254740992`，第 8 行给订单 `9007199254740993` 退款。用 JavaScript 逐行解析，再用数值型 ID 作为 Map 的键，**这两条记录就指向了同一笔订单。**
+
+[打开示例](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=zh#orders)，选中 `$.id`，点击任意一个数字就能跳回原文。第 4 行的游标会从报告中排除，预览副本时它也会保留原来的数值类型。所有分析都在浏览器本地完成。
+
+[![ID Lens 定位第 2 行和第 8 行的两个订单 ID，展示它们如何变成同一个 JavaScript 数值](docs/lines.zh-CN.png)](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=zh#orders)
+
+### 用命令行检查日志
+
+只需 Node.js 22.2 或更高版本。克隆后可以直接运行，无需安装项目依赖。
+
+```sh
+git clone https://github.com/shenwen2000/id-lens.git
+cd id-lens
+node bin/id-lens.cjs --jsonl --scope '$.id' cases/lines/orders.jsonl
+```
+
+```text
+CROSS-LINE COLLISION  →  9007199254740992
+  2:7  $.id  9007199254740992 (unsafe)
+  8:7  $.id  9007199254740993 (rounded)
+```
+
+这个例子会返回 **1**。接入 CI 时加上 `--json`，就能逐行读取发现的问题和最后的汇总。若遇到损坏的记录、超过限制或路径完全没有匹配，命令会返回 **2**。扫描中途失败时，已经输出的结果会保留，请同时检查退出码和最终汇总。
+
+[字段路径、流式读取限制和 Node API](docs/lines.md) · [分开检查订单 ID 和用户 ID](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=zh#mixed) · [试试带引号的 ID](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=zh#strings)
 
 ## 同一个 ID，去重后会剩几个键？
 
@@ -32,7 +61,7 @@ Go 和 Rust 都得到了三个键，原因却不同。Go 的 `UseNumber` 保留�
 
 [![六种配置解析同一个 ID，橙色标出存值或键数的变化](docs/parsers.zh-CN.png)](https://shenwen2000.github.io/id-lens/compare/?lang=zh#repeat)
 
-[查看 8 组实测](https://shenwen2000.github.io/id-lens/compare/?lang=zh#orders) · [换成 42 试试](https://shenwen2000.github.io/id-lens/compare/?lang=zh#forms) · [查看版本与原始结果](compat/) · [下载离线对比页](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/ID-Lens-Parsers.html)
+[查看 8 组实测](https://shenwen2000.github.io/id-lens/compare/?lang=zh#orders) · [换成 42 试试](https://shenwen2000.github.io/id-lens/compare/?lang=zh#forms) · [查看版本与原始结果](compat/) · [下载离线对比页](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/ID-Lens-Parsers.html)
 
 网页展示各解析器实际运行后保存的结果。勾选「显示打印形式有差异的值」，还能看到打印文本与真实存值的差别。
 
@@ -41,9 +70,7 @@ Go 和 Rust 都得到了三个键，原因却不同。Go 的 `UseNumber` 保留�
 需要 Node.js 22.2 或更高版本，以及你选择的语言环境。电脑上已有 Go 的话，可以直接比较两个订单 ID，导出独立的 HTML 报告。
 
 ```sh
-git clone https://github.com/shenwen2000/id-lens.git
-cd id-lens
-node bin/id-lens.cjs --compare js,go cases/orders.json --path /orders/0/id --path /orders/1/id --html > report.html
+node bin/id-lens.cjs --compare js,go cases/orders.json --scope '$.orders[*].id' --html > report.html
 ```
 
 在浏览器里打开 `report.html` 即可查看。这个例子中有两种配置把两个 ID 合并了，所以命令会返回 **1**。按需[配置本地解析器](compat/#setup)后，可以一次测五种语言，也可以只选几种。
@@ -53,7 +80,7 @@ node bin/id-lens.cjs --compare all cases/repeat.json
 node bin/id-lens.cjs --compare java,rust cases/uint64.json --json
 ```
 
-CLI 会把完整原文交给选中的本地解析器。输入上限为 2 MiB 的 UTF-8 JSON，默认检查所有整数和整数字符串，最多 256 个字段。重复使用 `--path`，通过 JSON Pointer 指定需要一起比较的字段。报告包含选中的路径和数值，分享前请检查内容。[命令用法和退出码](compat/#compare-your-own-json)
+CLI 会把完整原文交给选中的本地解析器。输入上限为 2 MiB 的 UTF-8 JSON，默认检查所有整数和整数字符串，最多 256 个字段。用 `--scope '$.orders[*].id'` 选中数组中的订单 ID，或重复使用 `--path` 提供多个 JSON Pointer。两种选择方式只能用一种。报告包含选中的路径和数值，分享前请检查内容。[命令用法和退出码](compat/#compare-your-own-json)
 
 ## 为什么两个订单只剩一条？
 
@@ -97,11 +124,11 @@ console.log(byId.size)      // 1
 
 ### 在线或离线使用
 
-[直接打开中文演示](https://shenwen2000.github.io/id-lens/?lang=zh)，或[下载单文件 HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/ID-Lens.html) 后双击打开。粘贴解析前的响应正文，或将 UTF-8 JSON 文件拖入编辑器。已下载源码的用户也可以直接打开 `extension/panel.html`。
+[直接打开中文演示](https://shenwen2000.github.io/id-lens/?lang=zh)，或[下载单文件 HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/ID-Lens.html) 后双击打开。粘贴解析前的响应正文，或将 UTF-8 的 `.json`、`.jsonl` 或 `.ndjson` 文件拖入编辑器。逐行检查会保留每一行的位置，较大的日志可以使用流式 CLI。已下载源码的用户也可以直接打开 `extension/panel.html`。
 
 ### 在 Chrome 开发者工具中检查真实请求
 
-1. [下载扩展 ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/id-lens-extension-v0.3.0.zip) 并解压。已下载源码的用户可以直接使用 `extension/` 目录。
+1. [下载扩展 ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/id-lens-extension-v0.4.0.zip) 并解压。已下载源码的用户可以直接使用 `extension/` 目录。
 2. 打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选中包含 `manifest.json` 的文件夹。[Chrome 官方指南](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
 3. 打开自己的网页，按 F12，在开发者工具的标签栏或 `»` 菜单中找到 **ID Lens**。保持开发者工具开启，刷新网页或重新发起请求。
 4. 在 ID Lens 中打开「网络请求」，按方法、域名或路径过滤，选择要检查的响应。较早的响应可能被浏览器清理，请重新请求。[网络 API 说明](https://developer.chrome.com/docs/extensions/reference/api/devtools/network)
@@ -128,7 +155,8 @@ node bin/id-lens.cjs --diff cases/before/migration.json cases/after/migration.js
 node bin/id-lens.cjs cases/orders.json
 node bin/id-lens.cjs --json cases/uint64.json
 node bin/id-lens.cjs --strict cases/strings.json
-node bin/id-lens.cjs --quote cases/orders.json > quoted.json
+node bin/id-lens.cjs --quote --scope '$.orders[*].id' cases/orders.json > quoted.json
+node bin/id-lens.cjs --diff cases/orders.json cases/after/orders.json --scope '$.orders[*].id'
 ```
 
 在 `--diff` 任意一侧使用 `-` 可读取标准输入，最多用一次。单份检查可省略文件名。重定向输出时请写到新文件。JSON 报告用字符串存放原始数字和解析结果，避免再次丢失精度。
@@ -136,8 +164,8 @@ node bin/id-lens.cjs --quote cases/orders.json > quoted.json
 | 退出码 | 含义 |
 | --- | --- |
 | `0` | 没有检测到数值变化，或成功生成了转换后的副本。 |
-| `1` | 双文件对比中有整数相关变化。`--compare` 检测到实际存值、键数变化或解析器无法返回结果。单份检查下检测到碰撞、舍入、显示变化或溢出，启用 `--strict` 后还包括精确但不安全的整数。 |
-| `2` | 输入格式、使用方式、大小限制、文件读写或运行环境出错。 |
+| `1` | 双文件对比中有整数相关变化。`--compare` 检测到实际存值、键数变化或解析器无法返回结果。单份或逐行检查中检测到碰撞、舍入、显示变化或溢出，启用 `--strict` 后还包括精确但不安全的整数。 |
+| `2` | 输入、路径匹配、使用方式、大小限制、读写或运行环境出错。 |
 
 也可以直接调用 [Node API](docs/diff.md#node-api)，传入两段原始文本即可取得与 `--diff --json` 相同的对象。仓库内附 [TypeScript 类型声明](extension/analyzer.d.ts)。
 
@@ -151,7 +179,7 @@ JavaScript 的 `Number` 使用双精度浮点数。超出[安全整数范围](ht
 | JavaScript 实际存储的整数 | `730027840032501760` |
 | JavaScript 输出的文本 | `730027840032501800` |
 
-**对于标识符，建议后端直接返回字符串。** 数值一旦舍入，再转成字符串也无法还原原始数字。工具生成的副本会把所有不安全整数转成字符串，包括金额、数量等字段。使用前请核对接口的类型要求。
+**对于标识符，建议后端直接返回字符串。** 数值一旦舍入，再转成字符串也无法还原原始数字。生成副本时，选定范围内的所有不安全整数都会转成字符串。可先用字段路径排除金额、数量等字段。使用前请核对接口的类型要求。
 
 <details>
 <summary><strong>单份检查的规则与限制</strong></summary>
@@ -171,7 +199,7 @@ JavaScript 的 `Number` 使用双精度浮点数。超出[安全整数范围](ht
 <details>
 <summary><strong>隐私与权限</strong></summary>
 
-分析在浏览器、Node.js 或指定的本地解析器中运行。使用 `--compare` 时，即使指定了 `--path`，每种解析器都会读取完整原文。GitHub Pages 提供静态网页，工具不收集使用数据。扩展不申请站点权限，不注入页面脚本，不上传或持久化响应。面板在内存中列出最近 100 条 HTTP(S) JSON、Fetch 或 XHR 请求，只有点选后才读取正文。列表隐藏 URL 中的账号信息、查询参数和片段。清空请求列表和清空当前输入是两个独立操作。报告会包含字段路径和原始数字，分享前请检查内容。
+分析在浏览器、Node.js 或指定的本地解析器中运行。使用 `--compare` 时，即使指定了 `--path` 或 `--scope`，每种解析器都会读取完整原文。GitHub Pages 提供静态网页，工具不收集使用数据。扩展不申请站点权限，不注入页面脚本，不上传或持久化响应。面板在内存中列出最近 100 条 HTTP(S) JSON、Fetch 或 XHR 请求，只有点选后才读取正文。列表隐藏 URL 中的账号信息、查询参数和片段。清空请求列表和清空当前输入是两个独立操作。报告会包含字段路径和原始数字，分享前请检查内容。
 
 </details>
 
@@ -185,6 +213,6 @@ npm test
 node scripts/build.cjs --check
 ```
 
-构建会在 `dist/` 生成离线检查器、离线解析器对比页、扩展 ZIP 和源码 ZIP。欢迎查看[贡献指南](CONTRIBUTING.md)和[项目路线图](ROADMAP.md)，后续提案包括路径筛选、流式检查 JSON Lines 和更多解码选项。
+构建会在 `dist/` 生成离线检查器、离线解析器对比页、扩展 ZIP 和源码 ZIP。欢迎查看[贡献指南](CONTRIBUTING.md)和[项目路线图](ROADMAP.md)，欢迎贡献可复现的跨行碰撞样例或不同解码选项的实测结果。
 
 [更新日志](CHANGELOG.md) · [版本下载](https://github.com/shenwen2000/id-lens/releases) · [MIT 许可证](LICENSE)

@@ -53,6 +53,7 @@ The [Java setup](java/setup.cjs) can also check existing files with `--check`. I
 Select related fields to prevent unrelated counters, prices and IDs from being counted as keys of the same set.
 
 ```sh
+node bin/id-lens.cjs --compare js,go cases/orders.json --scope '$.orders[*].id'
 node bin/id-lens.cjs --compare js,go cases/orders.json --path /orders/0/id --path /orders/1/id
 node bin/id-lens.cjs --compare java,rust cases/repeat.json --json
 node bin/id-lens.cjs --compare all cases/forms.json --html > report.html
@@ -60,7 +61,8 @@ node bin/id-lens.cjs --compare all cases/forms.json --html > report.html
 
 Use a filename, omit it or pass `-` for stdin. The language list can contain a single language. `all` runs all five, with two Go results. An unavailable runtime fails the command so CI never mistakes a partial comparison for a complete one.
 
-- **Selection.** Without `--path`, the CLI visits mathematically integral numbers and strings matching `^-?[0-9]+$` in source order. With repeated [JSON Pointers](https://www.rfc-editor.org/rfc/rfc6901), results follow argument order. For `{"a/b":{"~":[42]}}`, use `--path /a~1b/~0/0`. The empty pointer selects the root. Array indexes are zero-based. Wildcards, duplicate selectors and missing or non-integral fields are rejected.
+- **Field scopes.** One [field path](../docs/lines.md#field-paths) such as `--scope '$.orders[*].id'` selects related values in source order. An empty match fails before starting any parser. A scope cannot be combined with `--path`. All parsers still receive the entire document, including unrelated fields.
+- **Selection.** Without `--path` or `--scope`, the CLI visits mathematically integral numbers and strings matching `^-?[0-9]+$` in source order. With repeated [JSON Pointers](https://www.rfc-editor.org/rfc/rfc6901), results follow argument order. For `{"a/b":{"~":[42]}}`, use `--path /a~1b/~0/0`. The empty pointer selects the root. Array indexes are zero-based. JSON Pointers reject wildcard selection, duplicate selectors and missing or non-integral fields.
 - **Limits.** Up to 256 selected values in a 2 MiB UTF-8 document after one optional BOM. The usual [scanner limits](../extension/analyzer.js) still apply. Native decoders can have stricter number or depth limits. Each external adapter has a two-minute timeout.
 - **Privacy.** Each selected local parser reads the full document, even when only one field is selected. Native errors are summarized without including the original text. Reports contain selected paths, identifiers and the runtime versions. Review them before sharing. The web comparison contains only the public fixtures.
 - **Outputs.** Plain text goes to stdout by default. Choose `--json` for CI or `--html` for a self-contained file with the same comparison table. Redirect to a new file. Reports with more than three fields are paginated and count keys across all selected fields.

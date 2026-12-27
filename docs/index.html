@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Compare two JSON payloads by field path and find 64-bit IDs that collide in JavaScript. ID Lens runs locally.">
+  <meta name="description" content="Find 64-bit ID collisions across JSON Lines, filter by field path and compare raw JSON. Inspect locally in your browser.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>ID Lens · JSON precision inspector</title>
@@ -91,7 +91,7 @@ header { border-bottom:1px solid var(--line); background:var(--paper); }
 .source {
   --pad:18px; --lh:25px; --fs:14px;
   color:#e1e6ef; background:#161d2a; border:1px solid #252f40; border-radius:14px;
-  height:clamp(480px,calc(100dvh - 176px),800px); overflow:hidden; position:sticky; top:16px;
+  height:clamp(480px,calc(100dvh - 231px),800px); overflow:hidden; position:sticky; top:16px;
   display:flex; flex-direction:column; box-shadow:0 4px 12px #18213113;
 }
 .bar { padding:0 12px 0 19px; height:54px; gap:5px; background:#1d2533; border-bottom:1px solid #30394b; }
@@ -307,7 +307,7 @@ dialog::backdrop { background:#09111e63; }
   .brand { font-size:19px; }
   .brand img { width:30px; height:30px; }
   .toolbar { margin:13px 0; }
-  .source { --lh:22px; --fs:13px; height:clamp(345px,calc(100dvh - 132px),585px); }
+  .source { --lh:22px; --fs:13px; height:clamp(345px,calc(100dvh - 182px),585px); }
   .bar { height:45px; }
   .foot { height:33px; }
 }
@@ -357,6 +357,67 @@ dialog::backdrop { background:#09111e63; }
   #diff-actions button { padding-inline:6px; gap:4px; }
   #diff-actions i { display:none; }
 }
+/* The field path and its shortcuts stay in reach across all three modes. */
+.scope-bar, .scope-input, .scope-input label, #scope-presets { display:flex; align-items:center; }
+.scope-bar { gap:9px 14px; margin-bottom:17px; flex-wrap:wrap; }
+.scope-input {
+  flex:0 1 440px; min-width:0; height:38px; padding:0 2px 0 12px;
+  border:1px solid var(--line); border-radius:9px; background:var(--paper); box-shadow:var(--shadow);
+}
+.scope-input:has([aria-invalid=true]) { border-color:var(--error); }
+.scope-input:focus-within { outline:2px solid var(--focus); outline-offset:1px; }
+.scope-input label {
+  flex:none; gap:7px; padding-right:10px; border-right:1px solid var(--line);
+  color:var(--dim); font-size:12px; font-weight:600;
+}
+.scope-input label svg, .scope-input button svg { width:15px; height:15px; }
+#scope { flex:1; min-width:0; height:100%; font:13px var(--mono); padding:0 5px 0 11px; background:none; border:none; outline:none; }
+#scope::placeholder { color:var(--dim); font-size:12px; }
+#scope-presets { flex-wrap:wrap; gap:5px; max-width:100%; }
+#scope-presets button {
+  max-width:min(100%,235px); padding:0 10px; height:30px; font-size:12px; font-weight:500;
+  box-shadow:none; background:transparent; color:var(--dim);
+}
+#scope-presets button[aria-pressed=true] { border-color:transparent; background:var(--good-bg); color:var(--good); font-weight:600; }
+#scope-presets button:hover { background:var(--hover); color:var(--ink); }
+#scope-presets code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; unicode-bidi:isolate; }
+.scope-example { display:grid; grid-template-columns:145px 1fr; gap:7px; padding:12px 0; border-top:1px solid var(--line); }
+.scope-example code { color:var(--good); }
+#line-summary {
+  display:grid; grid-template-columns:.8fr 1.15fr .8fr 1.25fr; gap:1px; border:1px solid var(--line);
+  background:var(--line); border-radius:12px; margin-bottom:14px; overflow:hidden;
+}
+#line-summary div { background:var(--paper); padding:9px 6px 11px; text-align:center; }
+#line-summary strong { display:block; font-size:21px; line-height:1.35; font-variant-numeric:tabular-nums; }
+#line-summary span { display:block; font-size:12px; color:var(--dim); }
+#line-summary .has-crossing { background:var(--error-bg); }
+#line-summary .has-crossing strong, #line-summary .has-crossing span { color:var(--error); }
+@media (max-width:960px) {
+  .scope-input { flex:1 1 370px; }
+  #line-summary span { font-size:11px; }
+}
+@media (max-width:680px) {
+  .scope-bar { margin-bottom:13px; gap:7px; }
+  #scope-presets { gap:4px; }
+  #scope-presets button { max-width:min(100%,173px); padding:0 8px; }
+  #line-summary { margin-bottom:11px; }
+  #line-summary div { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:8px 3px; }
+  #line-summary span { line-height:1.25; }
+  .scope-example { grid-template-columns:1fr; }
+  .scope-input label { padding-right:7px; }
+  #scope { padding-left:7px; }
+}
+@media (max-width:520px) {
+  .modes { width:100%; }
+  .modes button { flex:1 0 auto; }
+  .toolbar .tools #open, .toolbar .tools .menu-anchor, .toolbar .tools #network { flex:auto; }
+  #samples { width:100%; }
+  .scope-input label span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+@media (max-width:350px) {
+  #scope::placeholder { font-size:11px; }
+  #line-summary { grid-template-columns:1fr 1fr; }
+}
 @media (forced-colors: active) {
   .codebox textarea.layered { color:CanvasText; -webkit-text-fill-color:CanvasText; }
   .codebox pre { display:none; }
@@ -383,11 +444,12 @@ dialog::backdrop { background:#09111e63; }
       <div class="row tools">
         <div class="modes" role="group" data-tip="modes">
           <button id="mode-inspect" aria-pressed="true" aria-controls="inspect-workspace"><i data-icon="inspect"></i><span data-t="inspect"></span></button>
+          <button id="mode-jsonl" aria-pressed="false" aria-controls="inspect-workspace"><i data-icon="lines"></i><span data-t="jsonlMode"></span></button>
           <button id="mode-diff" aria-pressed="false" aria-controls="diff-workspace"><i data-icon="split"></i><span data-t="diffMode"></span></button>
         </div>
         <button id="network" hidden><i data-icon="network"></i><span data-t="network"></span><span id="requests">0</span></button>
         <button id="open"><i data-icon="folder"></i><span data-t="open"></span></button>
-        <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+        <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,application/json,application/x-ndjson,text/plain" hidden>
         <div class="menu-anchor">
           <button id="samples" aria-expanded="false" aria-controls="sample-menu"><i data-icon="flask"></i><span data-t="samples"></span><i data-icon="down"></i></button>
           <div id="sample-menu" class="menu" hidden></div>
@@ -402,6 +464,15 @@ dialog::backdrop { background:#09111e63; }
         <button id="diff-report" data-tip="diffReportTip" disabled><i data-icon="copy"></i><span data-t="diffReport"></span></button>
         <button id="simulate" class="primary" data-tip="simulateTip" disabled><i data-icon="run"></i><span data-t="simulate"></span></button>
       </div>
+    </div>
+    <div class="scope-bar">
+      <div class="scope-input">
+        <label for="scope"><i data-icon="filter"></i><span data-t="scope"></span></label>
+        <input id="scope" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="scope-help">
+        <button class="quiet icon" id="scope-clear" data-tip="resetScope" hidden><i data-icon="close"></i></button>
+        <button class="quiet icon" id="scope-help" data-tip="scopeHelp"><i data-icon="help"></i></button>
+      </div>
+      <div id="scope-presets" role="group" data-tip="scopeChoices" hidden></div>
     </div>
     <div class="workspace" id="inspect-workspace">
       <section class="source" aria-labelledby="input-title">
@@ -420,7 +491,7 @@ dialog::backdrop { background:#09111e63; }
             <pre aria-hidden="true" id="mirror"></pre>
             <textarea wrap="off" id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON" dir="ltr"></textarea>
           </div>
-          <div class="drop" id="drop" hidden data-t="drop"></div>
+          <div class="drop" id="drop" hidden data-t="dropLog"></div>
         </div>
         <div class="foot">
           <span id="status" class="status"></span><span class="gap"></span>
@@ -435,6 +506,7 @@ dialog::backdrop { background:#09111e63; }
           <div class="gap"></div>
           <span id="summary" role="status"></span>
         </div>
+        <div id="line-summary" role="status" aria-atomic="true" hidden></div>
         <div class="finding-list" id="list"></div>
       </section>
     </div>
@@ -546,6 +618,20 @@ dialog::backdrop { background:#09111e63; }
     return (raw[0] === '-' ? '-' : '') + digits.slice(0, end) + 'e' + power;
   }
 
+  // Sticky matchers are local to a scan so nested calls cannot share lastIndex.
+  function numberPattern() { return /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y; }
+  function stringPattern() { return /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"/y; }
+
+  function integerIdentity(raw) {
+    if (typeof raw !== 'string') throw new ScanError('BAD_NUMBER', '', 0);
+    if (raw.length > limits.numberLength) throw new ScanError('NUMBER_LIMIT', raw, 0);
+    const token = numberPattern().exec(raw);
+    if (!token || token[0].length !== raw.length) throw new ScanError('BAD_NUMBER', raw, token?.[0].length || 0);
+    const key = integerKey(raw);
+    if (key === null) throw new ScanError('BAD_NUMBER', raw, 0);
+    return key;
+  }
+
   function property(key) {
     if (/^[A-Za-z_$][\w$]*$/.test(key)) return '.' + key;
     const quoted = JSON.stringify(key).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
@@ -553,23 +639,78 @@ dialog::backdrop { background:#09111e63; }
     return '[' + quoted + ']';
   }
 
-  function analyze(text, options = {}) {
-    return scan(text, options);
+  // Parse a restricted path, keeping keys, indexes and array wildcards distinct.
+  // Never interpret a key's text as syntax, even when it contains "[0]" or "*".
+  const anyIndex = Symbol('array index');
+  function parseScope(scope, onIndex) {
+    if (typeof scope !== 'string') throw new ScanError('INVALID_SCOPE', '', 0);
+    let pos = 0;
+    function fail(at = pos) { throw new ScanError('INVALID_SCOPE', scope, at); }
+    if (scope.length > limits.pathLength) fail(limits.pathLength);
+    if (scope[pos] !== '$') fail();
+    pos++;
+    const steps = [];
+    const name = /[A-Za-z_$][\w$]*/y, index = /0|[1-9]\d*/y, quoted = stringPattern();
+    function read(pattern) {
+      pattern.lastIndex = pos;
+      const token = pattern.exec(scope);
+      if (!token) fail();
+      pos = pattern.lastIndex;
+      return token[0];
+    }
+    while (pos < scope.length) {
+      if (steps.length === limits.depth) fail();
+      if (scope[pos] === '.') {
+        pos++;
+        steps.push(read(name));
+      } else if (scope[pos] === '[') {
+        pos++;
+        if (scope[pos] === '"') steps.push(JSON.parse(read(quoted)));
+        else if (scope[pos] === '*') { steps.push(anyIndex); pos++; }
+        else {
+          const start = pos, n = Number(read(index));
+          if (!Number.isSafeInteger(n)) fail(start);
+          if (onIndex) onIndex(start, pos);
+          steps.push(n);
+        }
+        if (scope[pos] !== ']') fail();
+        pos++;
+      } else fail();
+    }
+    return steps;
+  }
+
+  function validateScope(scope) { parseScope(scope); }
+
+  function scopeForPath(path) {
+    let cursor = 0, scope = '';
+    parseScope(path, (start, end) => {
+      scope += path.slice(cursor, start) + '*';
+      cursor = end;
+    });
+    return scope + path.slice(cursor);
+  }
+
+  function selectorFor(scope) { return scope === undefined ? null : parseScope(scope); }
+
+  function analyze(text, { tokens, scope } = {}) {
+    return scan(text, { tokens, selector: selectorFor(scope) });
   }
 
   // In comparison mode, index the original values in source order instead of
   // building collision groups. Both modes share validation and token limits.
-  function scan(text, options, index, visit) {
+  function scan(text, { tokens: includeTokens, selector, index, visit }) {
     if (typeof text !== 'string') throw new TypeError('Expected raw JSON text');
     if (text.length > limits.chars) throw new ScanError('INPUT_LIMIT', text, 0);
-    const tokens = options.tokens ? [] : null;
+    const tokens = includeTokens ? [] : null;
     const groups = new Map();
     const parts = visit ? [] : null;
+    const trackValues = Boolean(index || visit);
     const stats = { numbers: 0, integers: 0, unsafe: 0, rounded: 0, overflow: 0, collisions: 0 };
-    const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/y;
-    const string = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"/y;
+    const number = numberPattern(), string = stringPattern();
+    const numberTail = /[.0-9eE]/, decimal = /[.eE]/;
     let pos = text.charCodeAt(0) === 0xfeff ? 1 : 0;
-    let line = 1, lineStart = 0, count = 0, pathChars = 0;
+    let line = 1, lineStart = 0, count = 0, pathChars = 0, unsafeCount = 0;
 
     function error(code, at = pos) { throw new ScanError(code, text, at); }
     function space() {
@@ -588,35 +729,37 @@ dialog::backdrop { background:#09111e63; }
       if (tokens) tokens.push({ type, start: pos, end: pos + length });
       pos += length;
     }
-    function readString(isKey) {
+    function readString(isKey, decode = isKey) {
       string.lastIndex = pos;
       const matched = string.exec(text);
       if (!matched) error(isKey ? 'EXPECTED_KEY' : 'BAD_STRING');
       take(isKey ? 'key' : 'string', matched[0].length);
-      if (isKey || index || visit) return JSON.parse(matched[0]);
+      if (decode) return JSON.parse(matched[0]);
     }
-    function readNumber(path) {
+    function readNumber(path, selected) {
       number.lastIndex = pos;
       const raw = number.exec(text)?.[0];
       if (!raw) error('BAD_NUMBER');
       if (raw.length > limits.numberLength) error('NUMBER_LIMIT');
       const start = pos;
       take('number', raw.length);
-      if (/[.0-9eE]/.test(text[pos] || '')) error('BAD_NUMBER');
-      stats.numbers++;
+      if (numberTail.test(text[pos] || '')) error('BAD_NUMBER');
+      if (selected) stats.numbers++;
       const value = Number(raw);
-      if (!index && !visit && Number.isSafeInteger(value) && !/[.eE]/.test(raw)) {
-        stats.integers++;
-        return;
+      if (Number.isSafeInteger(value) && !decimal.test(raw)) {
+        if (selected) stats.integers++;
+        return selected && trackValues ? integerKey(raw) : undefined;
       }
       const key = integerKey(raw);
       if (key === null) return null;
-      stats.integers++;
+      if (selected) stats.integers++;
       if (Number.isSafeInteger(value)) return key;
-      if (++stats.unsafe > limits.unsafe) error('UNSAFE_LIMIT', start);
-      if (index || visit) return key;
+      if (++unsafeCount > limits.unsafe) error('UNSAFE_LIMIT', start);
+      if (trackValues) return key;
       pathChars += path.length;
       if (pathChars > limits.totalPaths) error('PATH_LIMIT', start);
+      if (!selected) return;
+      stats.unsafe++;
       let group = groups.get(value);
       if (!group) {
         const finite = Number.isFinite(value);
@@ -638,25 +781,26 @@ dialog::backdrop { background:#09111e63; }
       if (tokens) tokens[tokens.length - 1].change = change;
     }
 
-    function readValue(path, depth) {
+    function readValue(path, depth, onPath) {
       if (depth > limits.depth) error('DEPTH_LIMIT');
       if (path.length > limits.pathLength) error('PATH_LIMIT');
       space();
       const ch = text[pos];
-      const entry = (index || visit) && { line, column: pos - lineStart + 1, start: pos, key: null };
-      if (index) index(path, entry);
+      const selected = !selector || (onPath && depth === selector.length);
+      const entry = selected && trackValues ? { line, column: pos - lineStart + 1, start: pos, key: null } : null;
+      if (index) index(path, entry, pos);
       if (ch === '"') {
-        const value = readString(false);
+        const value = readString(false, entry !== null);
         if (entry) {
           entry.type = 'string';
           if (/^-?[0-9]+$/.test(value)) entry.key = value;
         }
       } else if (ch === '-' || (ch >= '0' && ch <= '9')) {
-        const key = readNumber(path);
+        const key = readNumber(path, selected);
         if (entry) { entry.type = 'number'; entry.key = key; }
       } else if (ch === '[' || ch === '{') {
         if (entry) entry.type = ch === '[' ? 'array' : 'object';
-        readContainer(path, depth, ch);
+        readContainer(path, depth, ch, onPath);
       } else {
         const literal = ch === 't' ? 'true' : ch === 'f' ? 'false' : ch === 'n' ? 'null' : '';
         if (!literal || !text.startsWith(literal, pos)) error('EXPECTED_VALUE');
@@ -664,10 +808,12 @@ dialog::backdrop { background:#09111e63; }
         take('literal', literal.length);
       }
       if (entry) entry.end = pos;
-      if (visit && entry.key !== null) visit(parts, entry);
+      if (visit && entry && entry.key !== null) visit(parts, entry);
     }
-    function readContainer(path, depth, ch) {
+    function readContainer(path, depth, ch, onPath) {
       const object = ch === '{', close = object ? '}' : ']';
+      const step = onPath && selector ? selector[depth] : undefined;
+      const allChildren = !object && step === anyIndex;
       const seen = object ? new Set() : null;
       take('open');
       space();
@@ -687,7 +833,7 @@ dialog::backdrop { background:#09111e63; }
           part = key;
         } else segment = '[' + i + ']';
         if (parts) parts.push(part);
-        readValue(path + segment, depth + 1);
+        readValue(path + segment, depth + 1, allChildren || step === part);
         if (parts) parts.pop();
         space();
         if (text[pos] === close) { take('close'); return; }
@@ -697,10 +843,10 @@ dialog::backdrop { background:#09111e63; }
         if (text[pos] === close) error('TRAILING_COMMA');
       }
     }
-    readValue('$', 0);
+    readValue('$', 0, true);
     space();
     if (pos !== text.length) error('EXTRA_TEXT');
-    if (index || visit) return;
+    if (trackValues) return;
 
     const findings = [];
     for (const group of groups.values()) {
@@ -716,8 +862,9 @@ dialog::backdrop { background:#09111e63; }
 
   // Select integer leaves by RFC 6901 JSON Pointer. Keep array indexes typed
   // so a native adapter never has to guess whether "0" is an object key.
-  function integerFields(text, pointers = []) {
+  function integerFields(text, pointers = [], { scope } = {}) {
     if (!Array.isArray(pointers)) throw new ScanError('INVALID_POINTER', '', 0);
+    if (pointers.length && scope !== undefined) throw new ScanError('INVALID_SCOPE', '', 0);
     if (pointers.length > limits.fields) throw new ScanError('FIELD_LIMIT', '', 0);
     // Decode each selector once. Re-encoding a long ancestor key for every
     // array element can otherwise dwarf the work of scanning the document.
@@ -741,7 +888,7 @@ dialog::backdrop { background:#09111e63; }
     }
     const fields = [];
     let found = 0;
-    scan(text, {}, null, (parts, entry) => {
+    function visit(parts, entry) {
       let i = found;
       if (pointers.length) {
         let current = root;
@@ -758,7 +905,8 @@ dialog::backdrop { background:#09111e63; }
         literal: text.slice(entry.start, entry.end),
         key: (entry.type === 'number' ? 'n:' : 's:') + entry.key
       };
-    });
+    }
+    scan(text, { selector: selectorFor(scope), visit });
     if (pointers.length && found !== pointers.length) throw new ScanError('EXPECTED_INTEGER_AT_POINTER', text, 0);
     return fields;
   }
@@ -786,23 +934,27 @@ dialog::backdrop { background:#09111e63; }
     return before.type === after.type ? 'changed' : 'type';
   }
 
-  function diff(beforeText, afterText) {
+  function diff(beforeText, afterText, { scope } = {}) {
+    const selector = selectorFor(scope);
     // Map insertion order preserves the original paths (including containers)
     // followed by new paths. A replaced container can also lose integer children.
     const pairs = new Map();
     let pathChars = 0;
     function collect(text, side) {
+      function index(path, entry, start) {
+        let pair = pairs.get(path);
+        if (pair === undefined) {
+          pathChars += path.length;
+          if (pathChars > limits.totalPaths) throw new ScanError('PATH_LIMIT', text, start);
+          // A canonical path has the same typed steps on both sides. Charge
+          // unmatched paths to the shared budget without retaining their values.
+          pair = entry ? { before: null, after: null } : null;
+          pairs.set(path, pair);
+        }
+        if (pair) pair[side] = entry;
+      }
       try {
-        scan(text, {}, (path, entry) => {
-          let pair = pairs.get(path);
-          if (!pair) {
-            pathChars += path.length;
-            if (pathChars > limits.totalPaths) throw new ScanError('PATH_LIMIT', text, entry.start);
-            pair = { before: null, after: null };
-            pairs.set(path, pair);
-          }
-          pair[side] = entry;
-        });
+        scan(text, { selector, index });
       } catch (error) {
         if (error instanceof ScanError) error.side = side;
         throw error;
@@ -812,7 +964,9 @@ dialog::backdrop { background:#09111e63; }
     collect(afterText, 'after');
     const stats = { compared: 0, changes: 0, rounded: 0, overflow: 0, type: 0, changed: 0, removed: 0, added: 0 };
     const changes = [];
-    for (const [path, { before, after }] of pairs) {
+    for (const [path, pair] of pairs) {
+      if (!pair) continue;
+      const { before, after } = pair;
       if (before?.key == null && after?.key == null) continue;
       stats.compared++;
       const kind = changeKind(beforeText, before, after);
@@ -830,8 +984,9 @@ dialog::backdrop { background:#09111e63; }
   }
 
   // Only insert quotes. No parse/stringify round trip that could alter adjacent fields.
-  function quoteUnsafe(text) {
-    const { findings } = analyze(text);
+  function quoteUnsafe(text, { scope, requireMatch = false } = {}) {
+    const { stats, findings } = analyze(text, { scope });
+    if (scope !== undefined && requireMatch && !stats.numbers) throw new ScanError('NO_SCOPE_MATCH', '', 0);
     const entries = findings.flatMap(group => group.entries).sort((a, b) => a.start - b.start);
     let cursor = 0;
     const output = [];
@@ -862,9 +1017,266 @@ dialog::backdrop { background:#09111e63; }
     return out.join('');
   }
 
-  const api = Object.freeze({ limits, analyze, diff, integerFields, quoteUnsafe, format, ScanError });
+  const api = Object.freeze({ limits, analyze, diff, integerFields, integerIdentity, validateScope,
+    scopeForPath, quoteUnsafe, format, ScanError });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.IDLens = api;
+})(globalThis);
+
+/* One physical line per push. The caller owns the record, never the scanner. */
+(function (root) {
+  'use strict';
+
+  const commonJS = typeof module === 'object' && module.exports;
+  const lens = commonJS ? require('./analyzer.js') : root.IDLens;
+  // Count every unsafe Number, even after its collision has been reported.
+  // Only outstanding witnesses consume the UTF-16 path + raw text budget.
+  const limits = Object.freeze({ buckets: 10000, text: 4 * 1024 * 1024 });
+
+  function failure(code, line, offset = 0) {
+    const error = new lens.ScanError(code, '', 0);
+    const column = offset + 1;
+    error.message = code + ' (line ' + line + ', column ' + column + ')';
+    return Object.assign(error, { line, offset, column });
+  }
+
+  // A short substring (including a property name) can pin the entire record.
+  // Copy code units exactly, including escaped or unpaired surrogates. Both
+  // fields are individually bounded by the analyzer (at most 8192 units).
+  function detach(text) {
+    const units = new Uint16Array(text.length);
+    for (let i = 0; i < text.length; i++) units[i] = text.charCodeAt(i);
+    return String.fromCharCode(...units);
+  }
+
+  function witness(entry) {
+    return { ...entry, raw: detach(entry.raw), path: detach(entry.path) };
+  }
+
+  function size(entry) {
+    return entry ? entry.raw.length + entry.path.length : 0;
+  }
+
+  function create({ scope } = {}) {
+    if (scope !== undefined) lens.validateScope(scope);
+    const buckets = new Map();
+    const totals = { lines: 0, records: 0, blank: 0, numbers: 0, integers: 0,
+      unsafe: 0, rounded: 0, overflow: 0, collisions: 0, crossings: 0 };
+    let retained = 0, finished = false, failed;
+
+    function scan(text, tokens) {
+      const line = ++totals.lines;
+      if (typeof text !== 'string') throw new TypeError('Expected a JSON line');
+      if (text.length > lens.limits.chars) throw failure('INPUT_LIMIT', line);
+      const lf = text.indexOf('\n');
+      if (lf !== -1) throw failure('JSONL_MULTILINE', line, lf);
+      let start = line === 1 && text.charCodeAt(0) === 0xfeff ? 1 : 0;
+      while (text[start] === ' ' || text[start] === '\t' || text[start] === '\r') start++;
+      if (text.charCodeAt(start) === 0xfeff) throw failure('UNEXPECTED_BOM', line, start);
+      if (start === text.length) {
+        totals.blank++;
+        return null;
+      }
+
+      const report = lens.analyze(text, { scope, tokens });
+      totals.records++;
+      for (const field of ['numbers', 'integers', 'unsafe', 'rounded', 'overflow']) {
+        totals[field] += report.stats[field];
+      }
+
+      const crossings = [], fresh = [];
+      for (const group of report.findings) {
+        for (const entry of group.entries) {
+          entry.line = line;
+          entry.column = entry.start + 1;
+        }
+        const current = group.entries[0];
+        // Key by the actual JS Number, including signed infinities. The
+        // display text and the exact stored integer may differ.
+        const key = Number(current.raw);
+        const prior = buckets.get(key);
+        if (prior === undefined) {
+          fresh.push(group);
+          continue;
+        }
+        if (prior === null) continue; // Already reported across lines.
+
+        // Until a crossing, all distinct values are on the first line.
+        // Two witnesses suffice even if a later record repeats one of them.
+        let first = prior.first, second = current;
+        if (first.raw === current.raw || lens.integerIdentity(first.raw) === lens.integerIdentity(current.raw)) {
+          if (prior.other) first = prior.other;
+          else if (group.second !== undefined) second = group.entries[group.second];
+          else continue;
+        }
+        crossings.push({ value: group.value, stored: group.stored, first, second: witness(second) });
+        totals.crossings++;
+        if (!prior.other) totals.collisions++;
+        retained -= prior.size;
+        buckets.set(key, null);
+      }
+
+      // Release completed witnesses before measuring what survives this line.
+      for (const group of fresh) {
+        const first = group.entries[0];
+        const other = group.second === undefined ? undefined : group.entries[group.second];
+        if (buckets.size >= limits.buckets) throw failure('JSONL_BUCKET_LIMIT', line, first.start);
+        const units = size(first) + size(other);
+        retained += units;
+        if (retained > limits.text) throw failure('JSONL_TEXT_LIMIT', line, first.start);
+        if (other) totals.collisions++;
+        buckets.set(Number(first.raw), {
+          first: witness(first), other: other && witness(other), size: units
+        });
+      }
+      return { line, ...report, crossings };
+    }
+
+    function push(text, { tokens = false } = {}) {
+      if (failed) throw failed;
+      if (finished) throw new Error('Cannot push after finish()');
+      try {
+        return scan(text, tokens);
+      } catch (error) {
+        buckets.clear();
+        failed = error instanceof lens.ScanError
+          ? failure(error.code, totals.lines, error.offset) : error;
+        throw failed;
+      }
+    }
+
+    function finish() {
+      if (failed) throw failed;
+      buckets.clear();
+      if (!totals.records) failed = failure('EMPTY_JSONL', totals.lines || 1);
+      else if (scope !== undefined && !totals.numbers) failed = failure('NO_SCOPE_MATCH', totals.lines);
+      if (failed) throw failed;
+      finished = true;
+      return { ...totals };
+    }
+
+    return { push, finish };
+  }
+
+  const api = Object.freeze({ create, limits });
+  if (commonJS) module.exports = api;
+  else root.IDLines = api;
+})(globalThis);
+
+/* Bounded editor view of a JSON Lines file. The CLI consumes IDLines directly. */
+(function (root) {
+  'use strict';
+  const commonJS = typeof module === 'object' && module.exports;
+  const lens = commonJS ? require('./analyzer.js') : root.IDLens;
+  const lines = commonJS ? require('./jsonl.js') : root.IDLines;
+  // Private source identity and offsets guard against stale or mutated views.
+  // They disappear with the report and never appear in serialized output.
+  const previews = new WeakMap();
+
+  // The stream only retains witnesses. The editor needs every source offset
+  // for jumps, highlighting and the quoted preview, within the usual limits.
+  async function analyze(text, { scope, tokens: highlight, active } = {}) {
+    if (text.length > lens.limits.chars) throw new lens.ScanError('INPUT_LIMIT', '', 0);
+    const stream = lines.create({ scope });
+    const groups = new Map(), starts = new Map();
+    let tokens = highlight ? [] : null;
+    let offset = 0, lastStart = 0, line = 0, unsafe = 0, paths = 0, yielded = Date.now();
+    function limit(code, entry) {
+      const e = new lens.ScanError(code, '', 0);
+      const { line, column } = entry;
+      e.message = code + ' (line ' + line + ', column ' + column + ')';
+      return Object.assign(e, { line, column, offset: offset + entry.start });
+    }
+    function location(entry) {
+      const base = starts.get(entry.line);
+      return { ...entry, start: base + entry.start, end: base + entry.end };
+    }
+    while (offset < text.length) {
+      lastStart = offset;
+      const lf = text.indexOf('\n', offset);
+      const end = lf < 0 ? text.length : lf > offset && text[lf-1] === '\r' ? lf-1 : lf;
+      let row;
+      try {
+        row = stream.push(text.slice(offset,end), { tokens: Boolean(tokens) });
+      } catch (e) {
+        if (e instanceof lens.ScanError) e.offset += offset;
+        throw e;
+      }
+      if (row) {
+        if (tokens && tokens.length + row.tokens.length > 18000) tokens = null;
+        if (tokens) {
+          for (const token of row.tokens) {
+            token.start += offset;
+            token.end += offset;
+            tokens.push(token);
+          }
+        }
+        if (row.findings.length) starts.set(row.line,offset);
+        for (const finding of row.findings) {
+          const { value, stored, kind } = finding;
+          let group = groups.get(value);
+          if (!group) {
+            group = { value, stored, kind, keys: new Set(), entries: [] };
+            groups.set(value, group);
+          }
+          for (const e of finding.entries) {
+            if (++unsafe > lens.limits.unsafe) throw limit('UNSAFE_LIMIT',e);
+            paths += e.path.length;
+            if (paths > lens.limits.totalPaths) throw limit('PATH_LIMIT',e);
+            const key = lens.integerIdentity(e.raw);
+            if (group.keys.size === 1 && !group.keys.has(key)) group.second = group.entries.length;
+            group.keys.add(key);
+            group.entries.push(location(e));
+          }
+        }
+        for (const { value, first, second } of row.crossings) {
+          groups.get(value).crossing = [location(first),location(second)];
+        }
+      }
+      offset = lf < 0 ? text.length : lf + 1;
+      // Let editing and tab switches interrupt very long pasted logs.
+      if (++line % 512 === 0 && active && Date.now() - yielded > 16) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (!active()) return null;
+        yielded = Date.now();
+      }
+    }
+    let stats;
+    try { stats = stream.finish(); }
+    catch (e) {
+      if (e instanceof lens.ScanError) e.offset += lastStart;
+      throw e;
+    }
+    const findings = [];
+    for (const { keys, ...group } of groups.values()) {
+      group.distinct = keys.size;
+      if (keys.size > 1) group.kind = 'collision';
+      findings.push(group);
+    }
+    const rank = f => f.crossing ? -1 : { collision:0, overflow:1, rounded:2, display:3, unsafe:4 }[f.kind];
+    findings.sort((a,b) => rank(a) - rank(b));
+    const report = tokens ? { stats, findings, tokens } : { stats, findings };
+    const ranges = findings.flatMap(g => g.entries.map(e => [e.start,e.end]));
+    previews.set(report, { text, ranges: ranges.sort((a,b) => a[0] - b[0]) });
+    return report;
+  }
+
+  function quote(text, report) {
+    const preview = previews.get(report);
+    if (!preview || preview.text !== text) throw new Error('Source changed');
+    const output = [];
+    let last = 0;
+    for (const [start,end] of preview.ranges) {
+      output.push(text.slice(last,start), '"', text.slice(start,end), '"');
+      last = end;
+    }
+    output.push(text.slice(last));
+    return output.join('');
+  }
+
+  const api = Object.freeze({ analyze, quote });
+  if (commonJS) module.exports = api;
+  else root.IDLineReport = api;
 })(globalThis);
 
 /* DevTools only. List metadata, read a single response on explicit selection. */
@@ -895,14 +1307,15 @@ dialog::backdrop { background:#09111e63; }
     let url;
     try { url = new URL(request.url); } catch { return null; }
     if (!['http:', 'https:'].includes(url.protocol) || request.method === 'OPTIONS') return null;
-    if (!/json/i.test(mime) && !/\.json$/i.test(url.pathname) &&
+    const jsonl = /\.(?:jsonl|ndjson)$/i.test(url.pathname) || /\/(?:x-)?(?:ndjson|jsonl|jsonlines)(?:\s*;|$)/i.test(mime);
+    if (!jsonl && !/json/i.test(mime) && !/\.json$/i.test(url.pathname) &&
       !['fetch', 'xhr'].includes(entry._resourceType)) return null;
     const name = url.host + url.pathname;
     const status = entry.response?.status || 0;
     // Do not retain a searchable copy of query strings or credentials.
     const read = entry.getContent?.bind(entry);
     return {
-      name, status, method: request.method, time: entry.startedDateTime,
+      name, status, jsonl, method: request.method, time: entry.startedDateTime,
       size: entry.response?.content?.size,
       async content(limit) {
         if (!read) throw new Error('NO_BODY');
@@ -914,7 +1327,7 @@ dialog::backdrop { background:#09111e63; }
           if (source.length > limit * 6) throw new Error('INPUT_LIMIT');
           try {
             const bytes = Uint8Array.from(atob(source), c => c.charCodeAt(0));
-            body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            body = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
           } catch { throw new Error('NO_BODY'); }
         }
         if (body.length > limit) throw new Error('INPUT_LIMIT');
@@ -965,6 +1378,47 @@ dialog::backdrop { background:#09111e63; }
 'use strict';
 globalThis.IDStrings = {
   tag: ['JSON precision inspector','JSON 整数精度检查'],
+  jsonlMode: ['JSON Lines','逐行检查'],
+  scope: ['Field path','字段路径'],
+  scopePlaceholder: ['Try $.orders[*].id or $.id','例如 $.orders[*].id 或 $.id'],
+  scopeChoices: ['Suggested field paths','推荐字段路径'],
+  allFields: ['All fields','全部字段'],
+  scopeHelp: ['Choose a field path','如何选择字段路径'],
+  scopeIntro: ['Start at $ and match a complete path. A blank path checks all fields. Suggestions come from the current findings.','从 $ 开始，匹配完整字段路径。留空会检查所有字段。快捷选项来自当前检查结果。'],
+  scopeSimple: ['The id field in each JSON Lines record or at the root of one document.','单份 JSON 顶层的 id，或每一行记录中的 id。'],
+  scopeArray: ['The id of every order in the orders array.','orders 数组中每一笔订单的 id。'],
+  scopeIndex: ['The id in the first item of a root array.','顶层数组第一项的 id。'],
+  scopeQuoted: ['A single property whose name contains a dot.','一个名称中包含点号的字段。'],
+  scopeFooter: ['[*] matches one array index. Inspections skip quoted strings and fractions. Comparisons also include integer strings. The whole input is still validated.','[*] 匹配一层数组下标。检查时跳过字符串和非整数，对比两份 JSON 时也会比较整数字符串。整份输入都会进行格式校验。'],
+  resetScope: ['Check all fields','检查全部字段'], editScope: ['Edit path','编辑路径'],
+  invalidScope: ['Check the field path','请检查字段路径'],
+  INVALID_SCOPE: ['Start with $. Use .id, [0], [*] or ["key.with.dots"]. Match the full path without surrounding spaces.','路径必须从 $ 开始。支持 .id、[0]、[*] 和 ["带点.的键"]。请填写完整路径，首尾不要加空格。'],
+  noScopeMatch: ['No matching number','路径没有匹配的数字'],
+  NO_SCOPE_MATCH: ['Check the path and field types. This mode skips strings, including IDs in quotes.','请核对路径和字段类型。检查模式会跳过字符串，包括带引号的 ID。'],
+  NO_DIFF_MATCH: ['Neither document has an integer or integer string at this path.','两份文档的这个路径都没有整数或整数字符串。'],
+  scopedClean: ['No unsafe integers at this path','此路径没有不安全整数'],
+  scopePreview: ['Only numbers matching this path are quoted.','仅转换匹配该路径的数字。'],
+  linesPaste: ['Paste one JSON value per line or drop a .jsonl or .ndjson file…','每行粘贴一条 JSON，或拖入 .jsonl、.ndjson 文件…'],
+  linesValid: ['Valid JSON Lines','逐行校验通过'],
+  linesProblem: ['Cannot inspect these records','无法检查这些记录'],
+  lineAcross: ['Cross-line collision','跨行碰撞'],
+  lineAcrossText: ['Lines {0} and {1} contain different integers that become the same JavaScript number.','第 {0} 行和第 {1} 行的不同整数在 JavaScript 中变成了同一个数值。'],
+  records: ['Records','记录数'], crossGroups: ['Cross-line collisions','跨行碰撞组'],
+  linesChecked: ['Integers checked','检查整数'], linesUnsafe: ['Unsafe','不安全整数'],
+  skippedBlanks: ['Blank lines skipped · {0}','已跳过 {0} 个空行'],
+  linesPreview: ['Quoted JSON Lines','逐行转换预览'], linesDownload: ['Save JSON Lines','保存为 JSON Lines'],
+  linesInput: ['Ready for JSON Lines','等待逐行数据'],
+  linesHint: ['Each line is one JSON value. Compare keys across records or load a log file.','每行一个 JSON 值。粘贴多行记录或打开日志文件，检查跨行碰撞。'],
+  linesSwitch: ['Try JSON Lines','改为逐行检查'],
+  linesLabel: ['JSON Lines input','JSON Lines 输入'],
+  linesCount: ['{0} records · {1} cross-line collisions','{0} 条记录 · {1} 组跨行碰撞'],
+  EMPTY_JSONL: ['Add at least one JSON record.','请至少提供一行 JSON。'],
+  UNEXPECTED_BOM: ['Only the first line can begin with a UTF-8 byte order mark.','只允许在第一行开头出现 UTF-8 字节顺序标记。'],
+  JSONL_MULTILINE: ['Put each record on one line.','每条记录只能占一行。'],
+  JSONL_BUCKET_LIMIT: ['More than 10,000 unsafe values to track across records. Narrow the field path.','跨行追踪的不安全数值超过 10,000 个，请缩小字段范围。'],
+  JSONL_TEXT_LIMIT: ['Tracking these values exceeds the cross-line memory limit. Narrow the field path.','跨行比较的路径和数字过长，请缩小字段范围。'],
+  help7: ['Scan JSON Lines','逐行检查日志'], help7Body: ['Paste one JSON value per line. Select either number in a collision to jump to the original line. Blank lines are skipped but still count in line numbers. For larger logs run the CLI with --jsonl.','每行粘贴一个 JSON 值。点击碰撞中的任意数字可跳到原始行。空行跳过但保留行号。更大的日志可用命令行的 --jsonl 检查。'],
+  help8: ['Focus on related values','只检查相关字段'], help8Body: ['Use a field path like $.orders[*].id to isolate related IDs. This also narrows the quoting preview and comparison report. The editor never includes your custom path in the URL.','使用 $.orders[*].id 等路径只检查相关 ID。转换预览和报告也只包含匹配的数值变化。自定义路径不会写入网址。'],
   compare: ['Compare parsers ↗','解析器对比 ↗'],
   modes: ['Inspection mode','检查模式'], inspect: ['Inspect','单份检查'], diffMode: ['Compare JSON','对比两份 JSON'],
   before: ['Before','变更前'], after: ['After','变更后'],
@@ -978,10 +1432,10 @@ globalThis.IDStrings = {
   simulateTip: ['Generate After from Before with JSON.parse → JSON.stringify','对变更前的原文执行 JSON.parse → JSON.stringify，生成变更后的内容'],
   simulated: ['JS simulation','JS 模拟结果'], earlierSimulation: ['Earlier JS simulation','上一次 JS 模拟结果'],
   simulationOutdated: ['Before has changed. Run the simulation again to update After.','原文已改动。请重新模拟以更新变更后的内容。'],
-  networkDiffHelp: ['Choose a response for Before. Only the latest 100 requests are listed. Query strings are hidden.','选择一条响应作为变更前的输入。仅列出最近 100 条请求，已隐藏查询参数。'],
+  networkDiffHelp: ['Select a JSON response for Before. NDJSON opens in JSON Lines. The list hides query strings.','选择一条 JSON 响应作为变更前的输入。JSON Lines 响应会打开逐行检查。列表已隐藏查询参数。'],
   selectSide: ['Drop the file on Before or After.','请将文件拖到变更前或变更后的编辑器中。'],
   replaceTitle: ['Replace {0}?','替换{0}的内容？'], bothSides: ['both inputs','两侧'],
-  replaceBody: ['This replaces your input in this view. Files on disk and the Inspect view will stay unchanged.','将覆盖当前对比视图中的输入。磁盘文件和单份检查中的原文会保留。'],
+  replaceBody: ['This replaces the unsaved input named above. Other inputs and files on disk stay unchanged.','将覆盖上述输入框里尚未保存的内容。其他输入框和磁盘文件保持不变。'],
   cancel: ['Cancel','取消'], replace: ['Replace','替换'],
   diffTitle: ['Integer changes','整数变化'], firstChange: ['First change','首处变化'],
   diffOne: ['1 path compared','已对比 1 个路径'], diffTotal: ['{0} paths compared','已对比 {0} 个路径'],
@@ -1009,14 +1463,15 @@ globalThis.IDStrings = {
   network: ['Network','网络请求'], open: ['Open file','打开文件'], samples: ['Examples','示例'],
   report: ['Copy report','复制报告'], quote: ['Quote unsafe integers','将不安全整数转为字符串'],
   example: ['Example','示例'], format: ['Format','格式化'], formatTip: ['Format JSON without changing digits','保留数字原文并格式化'],
-  copySource: ['Copy JSON','复制 JSON'], clear: ['Clear input','清空输入'], drop: ['Drop a JSON file here','将 JSON 文件拖到这里'],
+  copySource: ['Copy source','复制原文'], clear: ['Clear input','清空输入'], drop: ['Drop a JSON file here','将 JSON 文件拖到这里'],
+  dropLog: ['Drop a JSON or JSON Lines file here','将 JSON 或 JSON Lines 文件拖到这里'],
   findings: ['Findings','检查结果'], close: ['Close','关闭'], paste: ['Paste JSON or drop a file here…','粘贴 JSON 或拖入文件…'],
   valid: ['Valid JSON','格式正确'], empty: ['No input','等待输入'],
   checking: ['Checking…','正在检查…'], invalid: ['Check input','请检查输入'], edited: ['input.json','input.json'],
   location: ['Ln {0}, Col {1}','第 {0} 行，第 {1} 列'], count: ['{0} integers checked · {1} unsafe','已检查 {0} 个整数 · {1} 个不安全'],
   one: ['1 integer checked · {0} unsafe','已检查 1 个整数 · {0} 个不安全'],
   clean: ['No unsafe integers found','没有发现不安全整数'],
-  cleanBody: ['All integer values are within the safe range. Quoted strings and fractions are excluded.','整数均在安全范围内。已忽略字符串和非整数。'],
+  cleanBody: ['All checked integers are within the safe range. Quoted strings and fractions are excluded.','已检查的整数均在安全范围内。已忽略字符串和非整数。'],
   zero: ['No numeric integers to check. IDs sent as strings keep their digits.','没有需要检查的数值型整数。用字符串表示的 ID 可保留所有数字。'],
   noInput: ['Ready to inspect','等待检查'], noInputBody: ['Paste the original JSON response or open a local file. Already rounded values cannot be recovered.','粘贴原始 JSON 响应，或打开本地文件。已经丢失的精度无法恢复。'],
   tryIt: ['Load example','载入示例'], at: ['Go to line {0}','跳至第 {0} 行'], problem: ['Cannot inspect this JSON','无法检查这段 JSON'],
@@ -1035,7 +1490,7 @@ globalThis.IDStrings = {
   showMore: ['Show more','显示更多'], more: ['{0} more in details','另有 {0} 处，见详情'],
   copied: ['Copied to clipboard','已复制到剪贴板'], copy: ['Copy','复制'], download: ['Save JSON','保存 JSON'],
   manual: ['Select and copy the text below.','请选中并复制下方内容。'], preview: ['Quoted JSON','转换预览'],
-  previewInfo: ['{0} values changed to strings. Original digits and spacing are preserved. Check your API types before use.','已将 {0} 个数值转成字符串，原文数字和空白保持不变。请先核对 API 字段类型。'],
+  previewInfo: ['Quoted {0} values. The digits and spacing match the editor. Check your API types before use.','已将 {0} 个数值转成字符串。数字和空白与编辑器中一致。请先核对 API 字段类型。'],
   fileError: ['Could not read the file as UTF-8.','无法按 UTF-8 读取文件。'],
   filters: ['Filter by method, host or path','按方法、域名或路径筛选'], refresh: ['Refresh','刷新'], clearList: ['Clear list','清空列表'],
   networkHelp: ['Select a response to inspect. The latest 100 JSON, Fetch or XHR requests are listed. Query strings are hidden.','选择响应以检查。列表展示最近 100 条 JSON、Fetch 或 XHR 请求，已隐藏查询参数。'],
@@ -1116,6 +1571,38 @@ globalThis.IDCases = [
     "raw": "{\n  \"ids\": [42, 42.0, 4.2e1]\n}"
   }
 ];
+globalThis.IDLineCases = [
+  {
+    "slug": "orders",
+    "en": "Orders six lines apart",
+    "zh": "相隔六行的订单",
+    "raw": "{\"id\":1201,\"event\":\"queued\"}\n{\"id\":9007199254740992,\"event\":\"created\"}\n{\"id\":1203,\"event\":\"paid\"}\n{\"id\":1204,\"cursor\":730027840032501799}\n{\"id\":1205,\"event\":\"dispatched\"}\n{\"id\":1206,\"event\":\"delivered\"}\n{\"id\":1207,\"event\":\"cancelled\"}\n{\"id\":9007199254740993,\"event\":\"refunded\"}"
+  },
+  {
+    "slug": "mixed",
+    "en": "Order ID vs user ID",
+    "zh": "订单 ID 与用户 ID",
+    "raw": "{\"order_id\":9007199254740992,\"user_id\":52}\n{\"order_id\":304,\"user_id\":9007199254740993}\n{\"order_id\":305,\"user_id\":53}"
+  },
+  {
+    "slug": "batches",
+    "en": "IDs in nested arrays",
+    "zh": "嵌套数组中的 ID",
+    "raw": "{\"items\":[{\"id\":-9007199254740993},{\"id\":617}]}\n{\"items\":[{\"id\":618},{\"id\":619}]}\n{\"items\":[{\"id\":620},{\"id\":-9007199254740992}]}"
+  },
+  {
+    "slug": "repeat",
+    "en": "Same ID, three spellings",
+    "zh": "同一 ID 的三种写法",
+    "raw": "{\"id\":9007199254740993}\n{\"id\":9007199254740993.00}\n{\"id\":9.007199254740993e15}"
+  },
+  {
+    "slug": "strings",
+    "en": "Quoted IDs",
+    "zh": "引号保护的 ID",
+    "raw": "{\"id\":\"9007199254740992\",\"event\":\"created\"}\n{\"id\":\"9007199254740993\",\"event\":\"refunded\"}"
+  }
+];
 globalThis.IDDiffCases = [
   {
     "slug": "orders",
@@ -1147,11 +1634,111 @@ globalThis.IDDiffCases = [
   }
 ];
 
+/* One visible input, with an independent selection for each workspace. */
+'use strict';
+globalThis.IDScopeUI = function ({ $, t, node, button, label, modal, change }) {
+  const input = $('scope'), choices = $('scope-presets');
+  const state = new Map();
+  let selected;
+  function update() {
+    input.placeholder = t('scopePlaceholder');
+    input.value = selected.value;
+    $('scope-clear').hidden = !selected.value;
+    choices.replaceChildren();
+    choices.hidden = !selected.choices.length && !selected.value;
+    for (const path of ['', ...selected.choices]) {
+      const b = button('',() => {
+        apply(path);
+        const active = choices.querySelector('[aria-pressed="true"]');
+        (active || input).focus({ preventScroll:true });
+      });
+      const text = path || t('allFields');
+      const caption = node(path ? 'code' : 'span','',text);
+      caption.dir = 'ltr';
+      b.append(caption);
+      label(b,text);
+      b.setAttribute('aria-pressed',String(path === selected.value));
+      choices.append(b);
+    }
+  }
+  function mode(id) {
+    if (!state.has(id)) state.set(id,{ value:'', choices:[] });
+    selected = state.get(id);
+    input.removeAttribute('aria-invalid');
+    update();
+  }
+  function set(value = '') {
+    selected.value = value;
+    selected.choices = [];
+    input.removeAttribute('aria-invalid');
+    update();
+  }
+  function apply(value, typing = false) {
+    selected.value = value;
+    input.removeAttribute('aria-invalid');
+    update();
+    change(typing);
+  }
+  // A suggestion can come from a numeric finding or a diff, never a string
+  // value. Array positions generalize to [*], even for nested arrays.
+  function suggest(paths) {
+    if (selected.value) return;
+    const offered = new Set();
+    for (const path of paths) {
+      if (path.length > 180) continue;
+      offered.add(IDLens.scopeForPath(path));
+      if (offered.size === 4) break;
+    }
+    const next = Array.from(offered);
+    if (next.length === selected.choices.length && next.every((p,i) => p === selected.choices[i])) return;
+    selected.choices = next;
+    update();
+  }
+  function problem(code, offset = 0) {
+    input.setAttribute('aria-invalid','true');
+    const invalid = code === 'INVALID_SCOPE';
+    const action = button(t(invalid ? 'editScope' : 'resetScope'),() => {
+      if (invalid) {
+        input.focus();
+        input.setSelectionRange(offset,offset+1);
+      } else {
+        apply('');
+        input.focus();
+      }
+    });
+    return [t(invalid ? 'invalidScope' : 'noScopeMatch'),t(code),action];
+  }
+  input.addEventListener('input',() => apply(input.value,true));
+  input.addEventListener('keydown',e => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape' && input.value) { e.preventDefault(); apply(''); }
+    if (e.key === 'Enter') { e.preventDefault(); change(false); }
+  });
+  $('scope-clear').onclick = () => { apply(''); input.focus(); };
+  $('scope-help').onclick = () => {
+    const tips = [node('p','',t('scopeIntro'))];
+    for (const [path,key] of [['$.id','scopeSimple'],['$.orders[*].id','scopeArray'],
+      ['$[0].id','scopeIndex'],['$["user.id"]','scopeQuoted']]) {
+      const row = node('div','scope-example');
+      row.append(node('code','',path),node('span','',t(key)));
+      tips.push(row);
+    }
+    modal(t('scopeHelp'),...tips,node('p','',t('scopeFooter')));
+  };
+  mode('inspect');
+  return {
+    mode, set, update, suggest, problem,
+    forget() { selected.choices = []; update(); },
+    valid() { input.removeAttribute('aria-invalid'); },
+    get value() { return selected.value || undefined; }
+  };
+};
+
 /* Paired JSON input is kept in this panel only. No storage or API requests. */
 'use strict';
 globalThis.IDDiffUI = function ({
   $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
-  modal, dialog, copy, toast, syncAddress, inspected
+  modal, dialog, copy, toast, syncAddress, inspected, active, scope
 }) {
   const { analyze, diff, limits, format, ScanError } = IDLens;
   const sides = ['before','after'];
@@ -1177,6 +1764,7 @@ globalThis.IDDiffUI = function ({
       pane.revision++;
       pane.origin = 'edited';
       pane.name = slug = '';
+      scope.forget();
       if (side === 'before') markSnapshotOld();
       input.classList.remove('layered');
       input.previousElementSibling.replaceChildren();
@@ -1207,6 +1795,8 @@ globalThis.IDDiffUI = function ({
       pane.input.scrollTop = pane.input.scrollLeft = 0;
     }
     slug = sample;
+    if (sample) scope.set();
+    else scope.forget();
     refresh();
     syncAddress();
   }
@@ -1243,7 +1833,7 @@ globalThis.IDDiffUI = function ({
     const pane = inputs[side], revision = ++pane.revision;
     try {
       const text = await readFile(file);
-      if (revision !== pane.revision) return;
+      if (!active() || revision !== pane.revision) return;
       replace({[side]:{text,name:file.name,origin:'file'}});
     } catch (e) {
       if (revision === pane.revision) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError'));
@@ -1380,6 +1970,7 @@ globalThis.IDDiffUI = function ({
   $('diff-report').onclick = ()=>{
     const {stats,changes} = result;
     const lines = ['ID Lens · '+t('diffMode'),summary(stats)+' · '+t('diffTitle')+' '+stats.changes,t('diffScope')];
+    if (scope.value) lines.push(t('scope')+'  '+scope.value);
     if (stats.rounded || stats.overflow) lines.push(t('diffCause'));
     if (inputs.after.origin === 'earlierSimulation') lines.push(t('simulationOutdated'));
     if (changes.length) {
@@ -1421,15 +2012,35 @@ globalThis.IDDiffUI = function ({
       pane.error = e;
     }
   }
-  function refresh() {
+  function hide() {
+    clearTimeout(timer);
+    for (const side of sides) inputs[side].revision++;
+  }
+  function filter(typing) {
     clearTimeout(timer);
     clearResults();
+    if (typing) timer = setTimeout(refresh,120);
+    else refresh();
+  }
+  function refresh() {
+    if (!active()) return;
+    clearTimeout(timer);
+    clearResults();
+    scope.valid();
+    let pathError;
+    if (scope.value) {
+      try { IDLens.validateScope(scope.value); }
+      catch (e) {
+        if (!(e instanceof ScanError) || e.code !== 'INVALID_SCOPE') throw e;
+        pathError = e;
+      }
+    }
     for (const side of sides) validate(inputs[side]);
     const missing = sides.filter(side=>inputs[side].empty);
     const errors = {before:inputs.before.error,after:inputs.after.error};
     $('simulate').disabled = inputs.before.empty || Boolean(errors.before);
-    if (!missing.length && !errors.before && !errors.after) {
-      try { result = diff(inputs.before.input.value,inputs.after.input.value); }
+    if (!missing.length && !errors.before && !errors.after && !pathError) {
+      try { result = diff(inputs.before.input.value,inputs.after.input.value,{scope:scope.value}); }
       catch (e) {
         if (!(e instanceof ScanError) || !sides.includes(e.side)) throw e;
         errors[e.side] = e;
@@ -1454,14 +2065,19 @@ globalThis.IDDiffUI = function ({
       }
     }
     if (errors.before || errors.after) return;
-    if (result) return renderResults();
+    if (pathError) return message('','warning',...scope.problem(pathError.code,pathError.offset),list);
+    if (result) {
+      if (scope.value && !result.stats.compared) return message('','warning',...scope.problem('NO_DIFF_MATCH'),list);
+      if (!scope.value) scope.suggest(result.changes.map(c=>c.path));
+      return renderResults();
+    }
     const both = missing.length === 2;
     const title = both ? t('diffReady') : t('diffWaiting',t(missing[0]));
     const body = t(both ? 'needBoth' : missing[0] === 'before' ? 'needBefore' : 'needAfter');
     message('blank','split',title,body,both ? button(t('tryIt'),()=>example(0)) : null,list);
   }
 
-  return { show, example, receive, file:openFile, get slug() { return slug; } };
+  return { show, hide, filter, example, receive, file:openFile, get slug() { return slug; } };
 };
 
 (() => {
@@ -1473,6 +2089,8 @@ globalThis.IDDiffUI = function ({
   const demo = document.getElementById('demo-repo');
   const compare = document.getElementById('demo-compare');
   const paths = {
+    lines:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+    filter:'M3 5h18l-7 8v5l-4 2v-7Z',
     inspect:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
     split:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M12 4v16M6 8h3m6 0h3M6 12h3m6 0h3',
     run:'M7 4 20 12 7 20Z', import:'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',
@@ -1524,7 +2142,10 @@ globalThis.IDDiffUI = function ({
   }
   const params = new URLSearchParams(location.search);
   const preferred = params.get('lang');
-  let starting = true, comparing = false, inspectSlug = '', explicitLang = Boolean(preferred);
+  let starting = true, comparing = false, jsonl = false, inspectSlug = '', explicitLang = Boolean(preferred);
+  const buffers = new Map();
+  const mode = () => comparing ? 'diff' : jsonl ? 'jsonl' : 'inspect';
+  const samples = () => jsonl ? IDLineCases : examples;
   let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
   const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
   let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1539,12 +2160,21 @@ globalThis.IDDiffUI = function ({
     document.querySelectorAll('[data-tip]').forEach(el => label(el,t(el.dataset.tip)));
     $('lang').textContent = lang ? 'EN' : '中文';
     label($('lang'),lang ? 'English' : '简体中文');
-    source.placeholder = t('paste');
-    const cases = comparing ? IDDiffCases : examples;
+    source.placeholder = t(jsonl ? 'linesPaste' : 'paste');
+    source.setAttribute('aria-label',jsonl ? t('linesLabel') : 'JSON');
+    $('format').hidden = jsonl;
+    scope.update();
+    const cases = comparing ? IDDiffCases : samples();
     $('sample-menu').replaceChildren(...cases.map((example,i) =>
       button(lang ? example.zh : example.en,() => comparing ? diffView.example(i) : loadExample(i),'','braces')));
   }
-  let model, problem, timer, toastTimer, serial = 0, rendered = 0;
+  let model, problem, timer, toastTimer, serial = 0, rendered = 0, revision = 0;
+  const scope = window.IDScopeUI({ $, t, node, button, label, modal, change(typing) {
+    if (comparing) return diffView.filter(typing);
+    pending();
+    if (typing) timer = setTimeout(scan,120);
+    else scan();
+  }});
   function toast(message) {
     const el = $('toast');
     clearTimeout(toastTimer);
@@ -1573,32 +2203,56 @@ globalThis.IDDiffUI = function ({
       area.select();
     }
   }
+  function exampleData(id, i) {
+    const lines = id === 'jsonl';
+    const { raw, slug } = (lines ? IDLineCases : examples)[i];
+    return { text:lines ? raw : format(raw), name:slug+(lines ? '.jsonl' : '.json'), slug };
+  }
   function loadExample(i) {
-    const { raw, slug } = examples[i];
-    if (compare) compare.dataset.slug = slug;
-    load(format(raw),slug+'.json',true);
+    replaceDocument(mode(), exampleData(mode(),i));
   }
   // Only link known sample slugs. Never encode user input, paths or filenames.
   function syncAddress() {
     if (!demo || starting) return;
     const query = new URLSearchParams();
-    if (comparing) query.set('mode','diff');
+    if (mode() !== 'inspect') query.set('mode',mode());
     if (explicitLang) query.set('lang',lang ? 'zh' : 'en');
     const slug = comparing ? diffView.slug : inspectSlug;
     const path = location.pathname + (query.size ? '?' + query : '') + (slug ? '#' + slug : '');
     if (path !== location.pathname + location.search + location.hash) history.replaceState(null,'',path);
   }
-  function load(text, name, example = false) {
+  function snapshot() {
+    return { text:source.value, name:$('input-title').textContent, slug:inspectSlug,
+      top:source.scrollTop, left:source.scrollLeft, start:source.selectionStart, end:source.selectionEnd };
+  }
+  function load({ text, name, slug = '', start = 0, end = 0, top = 0, left = 0 }, reset = true) {
     serial++;
     source.value = text;
-    source.setSelectionRange(0,0);
-    source.scrollTop = source.scrollLeft = 0;
-    $('input-title').textContent = name;
-    $('input-title').title = name;
-    $('sample-label').hidden = !example;
-    inspectSlug = example ? name.slice(0,-5) : '';
+    source.setSelectionRange(start,end);
+    source.scrollTop = top;
+    source.scrollLeft = left;
+    $('input-title').textContent = $('input-title').title = name;
+    $('sample-label').hidden = !slug;
+    inspectSlug = slug;
+    if (reset) scope.set();
     scan();
     syncAddress();
+  }
+  // Switching file formats must not discard an edit in either workspace.
+  function replaceDocument(id, data) {
+    const previous = id === mode() ? snapshot() : buffers.get(id);
+    const accept = () => {
+      if (id === mode()) load(data);
+      else switchMode(id,undefined,data);
+    };
+    if (!previous?.text || previous.slug || previous.text === data.text) return accept();
+    syncAddress();
+    const actions = node('div','row');
+    actions.append(button(t('cancel'),()=>dialog.close()),button(t('replace'),()=>{
+      dialog.close();
+      accept();
+    },'primary'));
+    modal(t('replaceTitle',t(id === 'jsonl' ? 'jsonlMode' : 'inspect')),node('p','',t('replaceBody')),actions);
   }
 
   function createEditor(input) {
@@ -1711,12 +2365,12 @@ globalThis.IDDiffUI = function ({
     const head = node('div','title-row');
     const mark = node('span','mark');
     mark.append(icon(kind === 'collision' ? 'collision' : 'warning'));
-    head.append(mark,node('h3','',t(kind)),node('span','gap'),
+    head.append(mark,node('h3','',t(group.crossing ? 'lineAcross' : kind)),node('span','gap'),
       node('span','kind',entries.length === 1 ? t('occurrence') : t('occurrences',entries.length)));
     const diagram = node('div','diagram');
     const origins = node('div','entries');
-    const samples = kind === 'collision' ? [entries[0],entries[group.second]] : [entries[0]];
-    for (const e of samples) {
+    const originsToShow = group.crossing || (kind === 'collision' ? [entries[0],entries[group.second]] : [entries[0]]);
+    for (const e of originsToShow) {
       const origin = button('',()=>jump(e),'origin');
       const place = node('div','place');
       const path = node('code','',e.path);
@@ -1728,16 +2382,19 @@ globalThis.IDDiffUI = function ({
     const output = node('div','output');
     output.append(digits(value));
     diagram.append(node('div','caption',t('raw')),node('div','caption',t('js')),origins,
-      connector(samples.length === 2),output);
-    box.append(head,node('p','description',t(kind+'Text',group.distinct)),diagram);
+      connector(originsToShow.length === 2),output);
+    const explanation = group.crossing
+      ? t('lineAcrossText',group.crossing[0].line,group.crossing[1].line)
+      : t(kind+'Text',group.distinct);
+    box.append(head,node('p','description',explanation),diagram);
     if (stored && stored !== value) {
       const exact = node('div','exact',t('exact'));
       exact.append(node('code','',stored));
       box.append(exact);
     }
     const details = node('details','detail');
-    const summary = node('summary','',entries.length > samples.length ?
-      t('more',entries.length-samples.length) : t('why'));
+    const summary = node('summary','',entries.length > originsToShow.length ?
+      t('more',entries.length-originsToShow.length) : t('why'));
     summary.prepend(icon('down'));
     details.append(summary,node('p','',stored ? t('explanation') : t('nonfinite')));
     let shown = 0;
@@ -1776,6 +2433,8 @@ globalThis.IDDiffUI = function ({
   }
   function pending() {
     clearTimeout(timer);
+    revision++;
+    $('line-summary').hidden = true;
     if (compare) {
       compare.hidden = true;
       compare.removeAttribute('href');
@@ -1790,41 +2449,78 @@ globalThis.IDDiffUI = function ({
     $('count').hidden = true;
     $('summary').textContent = '';
   }
-  function scan() {
+  function showMetrics(stats) {
+    const overview = $('line-summary');
+    overview.replaceChildren();
+    for (const [label,n] of [['records',stats.records], ['linesChecked',stats.integers],
+      ['linesUnsafe',stats.unsafe], ['crossGroups',stats.crossings]]) {
+      const item = node('div',n && label === 'crossGroups' ? 'has-crossing' : '');
+      item.append(node('strong','',n),node('span','',t(label)));
+      overview.append(item);
+    }
+    overview.hidden = false;
+  }
+  async function scan() {
+    if (comparing) return;
     pending();
-    if (!comparing && compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
-      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
+    scope.valid();
+    if (!jsonl && !scope.value && compare && inspectSlug && compare.dataset.paired.split(' ').includes(inspectSlug)) {
+      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + inspectSlug;
       compare.hidden = false;
     }
-    const text = source.value;
+    const text = source.value, stamp = revision;
     const empty = !text.length || (text.length <= limits.chars && /^[\t\n\r ]*$/.test(text));
+    $('size').textContent = bytes(new Blob([text]).size);
+    $('clear').disabled = $('copy-source').disabled = !text;
     if (!empty) {
-      try { model = analyze(text,{tokens:true}); }
-      catch (e) { if (!(e instanceof IDLens.ScanError)) throw e; problem = e; }
+      const options = {tokens:text.length < 240000,scope:scope.value};
+      try {
+        const next = jsonl
+          ? await IDLineReport.analyze(text,{...options,active:()=>stamp === revision})
+          : analyze(text,options);
+        if (stamp !== revision || !next) return;
+        if (scope.value && !next.stats.numbers) problem = {code:'NO_SCOPE_MATCH'};
+        else model = next;
+      } catch (e) {
+        if (stamp !== revision) return;
+        if (!(e instanceof IDLens.ScanError)) throw e;
+        problem = e;
+      }
     }
     paint(text,model);
     locate();
-    $('size').textContent = bytes(new Blob([text]).size);
+    const pathIssue = problem && ['INVALID_SCOPE','NO_SCOPE_MATCH'].includes(problem.code);
     $('status').className = 'status ' + (model ? 'ok' : empty ? '' : 'bad');
-    $('status').textContent = t(model ? 'valid' : empty ? 'empty' : 'invalid');
-    $('clear').disabled = $('copy-source').disabled = !text;
-    $('format').disabled = $('report').disabled = !model;
+    $('status').textContent = t(model ? (jsonl ? 'linesValid' : 'valid') : empty ? 'empty' :
+      pathIssue ? (problem.code === 'INVALID_SCOPE' ? 'invalidScope' : 'noScopeMatch') : 'invalid');
+    $('format').disabled = jsonl || !model;
+    $('report').disabled = !model;
     $('quote').disabled = !model?.stats.unsafe;
     if (empty) {
-      message('blank','braces',t('noInput'),t('noInputBody'),button(t('tryIt'),()=>loadExample(0)));
+      message('blank',jsonl ? 'lines' : 'braces',t(jsonl ? 'linesInput' : 'noInput'),
+        t(jsonl ? 'linesHint' : 'noInputBody'),button(t('tryIt'),()=>loadExample(0)));
+    } else if (pathIssue) {
+      message('','warning',...scope.problem(problem.code,problem.offset));
     } else if (problem) {
       const {code,line,column,offset} = problem;
-      message('','warning',t('problem'),t(code),button(t('location',line,column),()=>{
-        jump({start:offset,end:offset+1,line,column});
-      }));
+      const action = !jsonl && code === 'EXTRA_TEXT' && text.includes('\n')
+        ? button(t('linesSwitch'),()=>replaceDocument('jsonl',{text,name:'input.jsonl'}))
+        : button(t('location',line,column),()=>jump({start:offset,end:offset+1,line,column}));
+      message('','warning',t(jsonl ? 'linesProblem' : 'problem'),t(code),action);
     } else {
       const {stats,findings} = model;
+      if (!scope.value) scope.suggest(findings.flatMap(g=>g.entries.map(e=>e.path)));
       $('count').hidden = false;
       $('count').textContent = findings.length;
-      $('summary').textContent = stats.integers === 1 ? t('one',stats.unsafe) : t('count',stats.integers,stats.unsafe);
+      if (jsonl) {
+        showMetrics(stats);
+        $('summary').textContent = stats.blank ? t('skippedBlanks',stats.blank) : '';
+      } else {
+        $('summary').textContent = stats.integers === 1 ? t('one',stats.unsafe) : t('count',stats.integers,stats.unsafe);
+      }
       rendered = 0;
       if (findings.length) moreFindings();
-      else message('success','check',t('clean'),t(stats.integers ? 'cleanBody' : 'zero'));
+      else message('success','check',t(scope.value ? 'scopedClean' : 'clean'),t(stats.integers ? 'cleanBody' : 'zero'));
     }
   }
   function bytes(size) {
@@ -1833,41 +2529,50 @@ globalThis.IDDiffUI = function ({
 
   // Only the source view is editable. Quoting and reports are derived copies.
   function reportText() {
-    const text = ['ID Lens · ' + $('summary').textContent];
+    const { stats } = model;
+    const text = ['ID Lens · ' + (jsonl ? t('linesCount',stats.records,stats.crossings) : $('summary').textContent)];
+    if (scope.value) text.push(t('scope')+'  '+scope.value);
+    if (jsonl) {
+      text.push(t('count',stats.integers,stats.unsafe));
+      if (stats.blank) text.push(t('skippedBlanks',stats.blank));
+    }
     for (const group of model.findings) {
-      text.push('',t(group.kind)+' → '+group.value);
+      text.push('',t(group.crossing ? 'lineAcross' : group.kind)+' → '+group.value);
       if (group.stored && group.stored !== group.value) text.push(t('exact')+' = '+group.stored);
       for (const e of group.entries) text.push('  '+t('location',e.line,e.column)+'  '+e.path+' = '+e.raw+'  ('+t(e.change)+')');
     }
     return text.join('\n');
   }
   function preview() {
-    const result = quoteUnsafe(source.value);
+    const result = jsonl ? IDLineReport.quote(source.value,model) : quoteUnsafe(source.value,{scope:scope.value});
+    const title = t(jsonl ? 'linesPreview' : 'preview');
     const area = node('textarea');
     area.readOnly = true;
     area.spellcheck = false;
     area.value = result;
-    area.setAttribute('aria-label',t('preview'));
+    area.setAttribute('aria-label',title);
     const actions = node('div','row');
     actions.append(button(t('copy'),()=>copy(result),'primary','copy'),
-      button(t('download'),()=>{
-        const url = URL.createObjectURL(new Blob([result],{type:'application/json'}));
+      button(t(jsonl ? 'linesDownload' : 'download'),()=>{
+        const url = URL.createObjectURL(new Blob([result],{type:jsonl ? 'application/x-ndjson' : 'application/json'}));
         const link = node('a');
-        link.download = 'id-lens-quoted.json';
+        link.download = 'id-lens-quoted.' + (jsonl ? 'jsonl' : 'json');
         link.href = url;
         link.click();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }));
-    modal(t('preview'),node('p','',t('previewInfo',model.stats.unsafe)),area,actions);
+    const info = node('p','',t('previewInfo',model.stats.unsafe));
+    if (scope.value) info.append(' ',t('scopePreview'),' ',node('code','',scope.value));
+    modal(title,info,area,actions);
   }
   function help() {
     const sections = [];
-    for (const i of [1,2,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
+    for (const i of [1,2,7,8,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
     modal(t('help'),...sections);
   }
   async function readFile(file) {
     if (file.size > limits.chars*4) throw Error('INPUT_LIMIT');
-    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const text = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
     if (text.length > limits.chars) throw Error('INPUT_LIMIT');
     return text;
   }
@@ -1877,7 +2582,9 @@ globalThis.IDDiffUI = function ({
     try {
       const text = await readFile(file);
       if (id !== serial) return;
-      load(text,file.name);
+      const lines = /\.(?:ndjson|jsonl)$/i.test(file.name) || /(?:ndjson|jsonl|jsonlines)/i.test(file.type);
+      const target = lines ? 'jsonl' : /\.json$/i.test(file.name) ? 'inspect' : mode();
+      replaceDocument(target,{text,name:file.name});
     } catch (e) { if (id === serial) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError')); }
   }
 
@@ -1898,8 +2605,8 @@ globalThis.IDDiffUI = function ({
           const text = await req.content(limits.chars);
           if (id !== serial || !dialog.open || !requests.includes(req)) return;
           dialog.close();
-          if (comparing) diffView.receive(text,req.name);
-          else load(text,req.name);
+          if (comparing && !req.jsonl) diffView.receive(text,req.name);
+          else replaceDocument(req.jsonl ? 'jsonl' : 'inspect',{text,name:req.name});
         } catch (e) {
           if (id === serial) note.textContent = t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'NO_BODY');
         } finally { b.disabled = false; }
@@ -1939,26 +2646,40 @@ globalThis.IDDiffUI = function ({
   }
   const diffView = window.IDDiffUI({
     $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
-    modal, dialog, copy, toast, syncAddress,
-    inspected: () => ({text:source.value, name:$('input-title').textContent, slug:inspectSlug})
+    modal, dialog, copy, toast, syncAddress, scope, active:()=>comparing,
+    inspected:()=>buffers.get('inspect') || exampleData('inspect',0)
   });
-  function switchMode(next, initialCase) {
-    if (!starting && comparing === next) return;
-    comparing = next;
+  function switchMode(id, initialCase, incoming) {
+    if (!starting && mode() === id) return;
+    if (!starting) {
+      if (comparing) diffView.hide();
+      else buffers.set(mode(),snapshot());
+    }
+    clearTimeout(timer);
+    serial++;
+    revision++;
+    comparing = id === 'diff';
+    jsonl = id === 'jsonl';
     hideMenu();
-    $('mode-inspect').setAttribute('aria-pressed',String(!next));
-    $('mode-diff').setAttribute('aria-pressed',String(next));
-    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = next;
-    $('diff-actions').hidden = $('diff-workspace').hidden = !next;
-    if (next && compare) compare.hidden = true;
+    for (const name of ['inspect','jsonl','diff']) {
+      $('mode-'+name).setAttribute('aria-pressed',String(name === id));
+    }
+    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = comparing;
+    $('diff-actions').hidden = $('diff-workspace').hidden = !comparing;
+    if (compare) compare.hidden = true;
+    scope.mode(id);
     localize();
-    if (next) diffView.show(initialCase);
-    else if (!starting) scan();
+    if (comparing) diffView.show(initialCase);
+    else if (incoming) load(incoming);
+    else if (buffers.has(id)) load(buffers.get(id),false);
+    else load(exampleData(id,initialCase ?? 0));
+    buffers.delete(id);
     starting = false;
     syncAddress();
   }
-  $('mode-inspect').onclick = ()=>switchMode(false);
-  $('mode-diff').onclick = ()=>switchMode(true);
+  $('mode-inspect').onclick = ()=>switchMode('inspect');
+  $('mode-jsonl').onclick = ()=>switchMode('jsonl');
+  $('mode-diff').onclick = ()=>switchMode('diff');
   $('samples').addEventListener('click',()=>{
     const open = $('sample-menu').hidden;
     $('sample-menu').hidden = !open;
@@ -2001,10 +2722,10 @@ globalThis.IDDiffUI = function ({
     } else fileInput(e.dataTransfer.files[0]);
   });
   $('format').onclick = ()=>{
-    try { load(format(source.value),$('input-title').textContent,!$('sample-label').hidden); }
+    try { load({...snapshot(), text:format(source.value), start:0, end:0, top:0, left:0},false); }
     catch (e) { toast(t(e.code)); }
   };
-  $('clear').onclick = ()=>{load('',t('edited'));source.focus();};
+  $('clear').onclick = ()=>{load({text:'',name:t('edited')});source.focus();};
   $('copy-source').onclick = ()=>copy(source.value);
   $('report').onclick = ()=>copy(reportText());
   $('quote').onclick = preview;
@@ -2020,6 +2741,7 @@ globalThis.IDDiffUI = function ({
   source.oninput = ()=>{
     serial++;
     inspectSlug = '';
+    scope.forget();
     syncAddress();
     $('sample-label').hidden = true;
     $('input-title').textContent = $('input-title').title = t('edited');
@@ -2027,7 +2749,6 @@ globalThis.IDDiffUI = function ({
     timer = setTimeout(scan,130);
   };
   document.querySelectorAll('[data-icon]').forEach(i=>i.append(icon(i.dataset.icon)));
-  localize();
   theme();
   const api = globalThis.chrome?.devtools?.network;
   if (api) {
@@ -2041,10 +2762,11 @@ globalThis.IDDiffUI = function ({
     refreshRequests();
   }
   const selectedCase = cases => cases.findIndex(item => '#'+item.slug === location.hash);
-  loadExample(Math.max(0,selectedCase(examples)));
-  switchMode(params.get('mode') === 'diff', Math.max(0,selectedCase(IDDiffCases)));
+  const initial = ['jsonl','diff'].includes(params.get('mode')) ? params.get('mode') : 'inspect';
+  const available = initial === 'diff' ? IDDiffCases : initial === 'jsonl' ? IDLineCases : examples;
+  switchMode(initial,Math.max(0,selectedCase(available)));
   if (demo) window.addEventListener('hashchange',()=>{
-    const i = selectedCase(comparing ? IDDiffCases : examples);
+    const i = selectedCase(comparing ? IDDiffCases : samples());
     if (i < 0) return syncAddress();
     if (comparing) diffView.example(i);
     else loadExample(i);

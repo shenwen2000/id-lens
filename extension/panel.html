@@ -8,9 +8,12 @@
   <link rel="icon" href="icons/lens.svg">
   <link rel="stylesheet" href="panel.css">
   <script defer src="analyzer.js"></script>
+  <script defer src="jsonl.js"></script>
+  <script defer src="line-report.js"></script>
   <script defer src="network.js"></script>
   <script defer src="strings.js"></script>
   <script defer src="cases.js"></script>
+  <script defer src="scope-ui.js"></script>
   <script defer src="diff-ui.js"></script>
   <script defer src="panel.js"></script>
 </head>
@@ -32,11 +35,12 @@
       <div class="row tools">
         <div class="modes" role="group" data-tip="modes">
           <button id="mode-inspect" aria-pressed="true" aria-controls="inspect-workspace"><i data-icon="inspect"></i><span data-t="inspect"></span></button>
+          <button id="mode-jsonl" aria-pressed="false" aria-controls="inspect-workspace"><i data-icon="lines"></i><span data-t="jsonlMode"></span></button>
           <button id="mode-diff" aria-pressed="false" aria-controls="diff-workspace"><i data-icon="split"></i><span data-t="diffMode"></span></button>
         </div>
         <button id="network" hidden><i data-icon="network"></i><span data-t="network"></span><span id="requests">0</span></button>
         <button id="open"><i data-icon="folder"></i><span data-t="open"></span></button>
-        <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+        <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,application/json,application/x-ndjson,text/plain" hidden>
         <div class="menu-anchor">
           <button id="samples" aria-expanded="false" aria-controls="sample-menu"><i data-icon="flask"></i><span data-t="samples"></span><i data-icon="down"></i></button>
           <div id="sample-menu" class="menu" hidden></div>
@@ -50,6 +54,15 @@
         <button id="diff-report" data-tip="diffReportTip" disabled><i data-icon="copy"></i><span data-t="diffReport"></span></button>
         <button id="simulate" class="primary" data-tip="simulateTip" disabled><i data-icon="run"></i><span data-t="simulate"></span></button>
       </div>
+    </div>
+    <div class="scope-bar">
+      <div class="scope-input">
+        <label for="scope"><i data-icon="filter"></i><span data-t="scope"></span></label>
+        <input id="scope" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="scope-help">
+        <button class="quiet icon" id="scope-clear" data-tip="resetScope" hidden><i data-icon="close"></i></button>
+        <button class="quiet icon" id="scope-help" data-tip="scopeHelp"><i data-icon="help"></i></button>
+      </div>
+      <div id="scope-presets" role="group" data-tip="scopeChoices" hidden></div>
     </div>
     <div class="workspace" id="inspect-workspace">
       <section class="source" aria-labelledby="input-title">
@@ -68,7 +81,7 @@
             <pre aria-hidden="true" id="mirror"></pre>
             <textarea wrap="off" id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JSON" dir="ltr"></textarea>
           </div>
-          <div class="drop" id="drop" hidden data-t="drop"></div>
+          <div class="drop" id="drop" hidden data-t="dropLog"></div>
         </div>
         <div class="foot">
           <span id="status" class="status"></span><span class="gap"></span>
@@ -83,6 +96,7 @@
           <div class="gap"></div>
           <span id="summary" role="status"></span>
         </div>
+        <div id="line-summary" role="status" aria-atomic="true" hidden></div>
         <div class="finding-list" id="list"></div>
       </section>
     </div>

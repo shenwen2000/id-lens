@@ -26,14 +26,15 @@
     let url;
     try { url = new URL(request.url); } catch { return null; }
     if (!['http:', 'https:'].includes(url.protocol) || request.method === 'OPTIONS') return null;
-    if (!/json/i.test(mime) && !/\.json$/i.test(url.pathname) &&
+    const jsonl = /\.(?:jsonl|ndjson)$/i.test(url.pathname) || /\/(?:x-)?(?:ndjson|jsonl|jsonlines)(?:\s*;|$)/i.test(mime);
+    if (!jsonl && !/json/i.test(mime) && !/\.json$/i.test(url.pathname) &&
       !['fetch', 'xhr'].includes(entry._resourceType)) return null;
     const name = url.host + url.pathname;
     const status = entry.response?.status || 0;
     // Do not retain a searchable copy of query strings or credentials.
     const read = entry.getContent?.bind(entry);
     return {
-      name, status, method: request.method, time: entry.startedDateTime,
+      name, status, jsonl, method: request.method, time: entry.startedDateTime,
       size: entry.response?.content?.size,
       async content(limit) {
         if (!read) throw new Error('NO_BODY');
@@ -45,7 +46,7 @@
           if (source.length > limit * 6) throw new Error('INPUT_LIMIT');
           try {
             const bytes = Uint8Array.from(atob(source), c => c.charCodeAt(0));
-            body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            body = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
           } catch { throw new Error('NO_BODY'); }
         }
         if (body.length > limit) throw new Error('INPUT_LIMIT');

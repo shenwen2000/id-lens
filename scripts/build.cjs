@@ -37,9 +37,15 @@ const diffSamples = pairs.map(({slug,en,zh,fromInspector})=>{
   const after = read('cases/after/'+file).toString('utf8').trim();
   return {slug,en,zh,before,after};
 });
+const logs = JSON.parse(read('cases/lines/catalog.json'));
+const lineSamples = logs.map(({slug,en,zh})=>{
+  if (!/^[a-z0-9-]+$/.test(slug)) throw Error('Invalid JSON Lines slug');
+  return {slug,en,zh,raw:read('cases/lines/'+slug+'.jsonl').toString('utf8').trimEnd()};
+});
 const embed = value => JSON.stringify(value,null,2).replaceAll('<','\\u003c');
 snapshot('extension/cases.js','// Generated from cases/ by npm run build.\n' +
   'globalThis.IDCases = '+embed(samples)+';\n' +
+  'globalThis.IDLineCases = '+embed(lineSamples)+';\n' +
   'globalThis.IDDiffCases = '+embed(diffSamples)+';\n');
 if (process.argv.includes('--examples')) process.exit(0);
 
@@ -58,8 +64,9 @@ const offline = ext('panel.html')
     return '';
   })
   .replace('</body>',()=>'<script>\n'+scripts.join('\n')+'\n</script>\n</body>');
-const requiredScripts = ['analyzer.js','network.js','strings.js','cases.js','diff-ui.js','panel.js'];
-if (scripts.length !== requiredScripts.length || !requiredScripts.every(s=>scriptNames.includes(s)) ||
+const requiredScripts = ['analyzer.js','jsonl.js','line-report.js','network.js','strings.js',
+  'cases.js','scope-ui.js','diff-ui.js','panel.js'];
+if (scripts.length !== requiredScripts.length || !requiredScripts.every((s,i)=>scriptNames[i] === s) ||
     /<script[^>]*src=/.test(offline)) throw Error('Incomplete offline build');
 const results = JSON.parse(read('compat/results.json'));
 const summary = require('../compat/check.cjs').verify(results);
@@ -81,7 +88,7 @@ for (const [slug, fields] of Object.entries(results.fields)) {
 const paired = Object.keys(results.fields).join(' ');
 const demo = offline
   .replace('<title>', [
-    '<meta name="description" content="Compare two JSON payloads by field path and find 64-bit IDs that collide in JavaScript. ID Lens runs locally.">',
+    '<meta name="description" content="Find 64-bit ID collisions across JSON Lines, filter by field path and compare raw JSON. Inspect locally in your browser.">',
     '<meta name="referrer" content="no-referrer">',
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">',
     '<title>'
@@ -144,7 +151,8 @@ write('id-lens-extension-v'+version+'.zip',archive([
   ...files.map(f=>[f,read('extension/'+f)]), ['LICENSE',read('LICENSE')]
 ]));
 
-const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
+const source = ['package.json','scripts/build.cjs','scripts/smoke.cjs','bin/id-lens.cjs','bin/read-lines.cjs',
+  'test/scope.test.cjs','test/jsonl.test.cjs','test/cli-scope.test.cjs','test/cli-jsonl.test.cjs','test/line-report.test.cjs',
   'test/analyzer.test.cjs','test/network.test.cjs','test/cli.test.cjs','test/cases.test.cjs','test/compat.test.cjs',
   'test/diff.test.cjs','test/fields.test.cjs','test/compare.test.cjs',
   'compat/README.md','compat/check.cjs','compat/javascript.cjs','compat/python.py',
@@ -156,9 +164,11 @@ const source = ['package.json','scripts/build.cjs','bin/id-lens.cjs',
   'compat/page.html','compat/probes.json','compat/results.json','docs/compare/index.html',
   'README.md','README.zh-CN.md','LICENSE','.gitignore','.gitattributes','docs/preview.png',
   'docs/diff.png','docs/parsers.png','docs/parsers.zh-CN.png','docs/diff.md','CHANGELOG.md','extension/analyzer.d.ts',
+  'docs/lines.md','docs/lines.png','docs/lines.zh-CN.png','extension/jsonl.d.ts',
   'CONTRIBUTING.md','ROADMAP.md','docs/index.html','docs/cover.svg','docs/.nojekyll',
   '.github/ISSUE_TEMPLATE/bug_report.md','.github/ISSUE_TEMPLATE/case.md',
   'cases/catalog.json',...samples.map(s=>'cases/'+s.slug+'.json'),
+  'cases/lines/catalog.json',...lineSamples.map(s=>'cases/lines/'+s.slug+'.jsonl'),
   'cases/after/catalog.json',...pairs.map(s=>'cases/after/'+s.slug+'.json'),
   ...pairs.filter(s=>!s.fromInspector).map(s=>'cases/before/'+s.slug+'.json'),
   ...files.map(f=>'extension/'+f)];

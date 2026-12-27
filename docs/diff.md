@@ -23,6 +23,16 @@ The second file is the exact output of `JSON.stringify(JSON.parse(before), null,
 
 **A match alone cannot establish the cause.** Another process can emit the same digits. Only the two captured values and their locations are directly observed. Running the simulation in the browser illustrates what the native JavaScript parser and serializer would do.
 
+## Focus on one field
+
+In **Compare JSON**, select `$.orders[*].id`. The example now compares the two order IDs and reports just the changed second ID. The cursor stays out of the report. A simulated JS round trip still runs on the whole document.
+
+```sh
+node bin/id-lens.cjs --diff cases/orders.json cases/after/orders.json --scope '$.orders[*].id'
+```
+
+The same [field paths](lines.md#field-paths) work in the Node API with `diff(before, after, { scope: '$.orders[*].id' })`. When neither document has an integer or an integer string at the selected path, the API returns zero comparisons. The CLI reports `NO_SCOPE_MATCH` and exits `2`. The browser prompts you to check the path.
+
 ## Comparison rules
 
 A path participates when either side is a mathematically integral JSON number or a decoded string of ASCII digits with an optional leading minus sign.
@@ -62,7 +72,7 @@ Use `-` for either side, at most once. The two paths are always required in diff
 | --- | --- |
 | `0` | No relevant changes. Check `stats.compared` to see whether any paths qualified. |
 | `1` | At least one related path changed. Read `changes` in the JSON report, including intentional schema changes. |
-| `2` | Invalid input, unsupported options, an exceeded limit, or a read error. Check stderr. No partial report is emitted. |
+| `2` | Invalid input, no matching path, unsupported options, an exceeded limit or an I/O error. Check stderr. |
 
 ## Node API
 
@@ -110,4 +120,4 @@ Reports hide non-integer strings and container contents. They still expose paths
 
 ## Limits
 
-Per input, the scanner accepts at most 2,097,152 UTF-16 code units, 250,000 tokens, a depth of 128, 1,024 characters per numeric literal and 10,000 unsafe numeric occurrences. Each path is limited to 8,192 UTF-16 code units. The diff indexes up to 4,194,304 code units of unique paths across both documents, including non-integer fields. A report can contain up to 10,000 changes. Exceeding a limit fails the comparison without truncating it.
+Per input, the scanner accepts at most 2,097,152 UTF-16 code units, 250,000 tokens, a depth of 128, 1,024 characters per numeric literal and 10,000 unsafe numeric occurrences. Each path is limited to 8,192 UTF-16 code units. The diff indexes up to 4,194,304 code units of unique paths across both documents, including non-integer fields. These limits apply to both complete documents even with a scope. A report can contain up to 10,000 changes. Exceeding a limit fails the comparison without truncating it.

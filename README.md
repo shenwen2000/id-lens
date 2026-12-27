@@ -1,20 +1,49 @@
 <p align="center">
-  <a href="https://shenwen2000.github.io/id-lens/compare/#orders"><img src="docs/cover.svg" width="100%" alt="ID Lens · Two distinct order IDs become one JavaScript number"></a>
+  <a href="https://shenwen2000.github.io/id-lens/?mode=jsonl&amp;lang=en#orders"><img src="docs/cover.svg" width="100%" alt="ID Lens · Two distinct order IDs become one JavaScript number"></a>
 </p>
 
 <p align="center">
   <strong>Find the digit that disappeared between your API, parser and database.</strong><br>
-  Compare JSON precision in JavaScript, Python, Go, Java and Rust.
+  Catch collisions in JSON and JSON Lines. Compare JavaScript, Python, Go, Java and Rust.
 </p>
 
 <p align="center">
-  <a href="https://shenwen2000.github.io/id-lens/compare/#repeat"><strong>Compare five languages ↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/?mode=jsonl&amp;lang=en#orders"><strong>Try JSON Lines ↗</strong></a> &nbsp; · &nbsp;
   <a href="https://shenwen2000.github.io/id-lens/#orders">Inspect IDs</a> &nbsp; · &nbsp;
   <a href="https://shenwen2000.github.io/id-lens/?mode=diff#orders">Diff JSON</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/id-lens-extension-v0.3.0.zip">Chrome extension</a> &nbsp; · &nbsp;
-  <a href="https://github.com/shenwen2000/id-lens/releases/tag/v0.3.0">Downloads</a> &nbsp; · &nbsp;
+  <a href="https://shenwen2000.github.io/id-lens/compare/#repeat">Compare parsers</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/id-lens-extension-v0.4.0.zip">Extension</a> &nbsp; · &nbsp;
+  <a href="https://github.com/shenwen2000/id-lens/releases/tag/v0.4.0">Downloads</a> &nbsp; · &nbsp;
   <a href="README.zh-CN.md">简体中文</a>
 </p>
+
+## Why did a refund land on the wrong order?
+
+Line 2 creates order `9007199254740992`. Line 8 refunds `9007199254740993`. Parse each line in JavaScript and use the number as a map key. **Both events now point to the same order.**
+
+[Open the example](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=en#orders), choose `$.id` and click either number to jump to the original line. The cursor on line 4 stays out of the report and the quoted copy leaves it alone. Everything runs locally in your browser.
+
+[![ID Lens shows different order IDs on lines 2 and 8 becoming a single JavaScript number](docs/lines.png)](https://shenwen2000.github.io/id-lens/?mode=jsonl&lang=en#orders)
+
+### Check a log in your terminal
+
+With Node.js 22.2+ you can run the same check from a clone, with zero runtime dependencies.
+
+```sh
+git clone https://github.com/shenwen2000/id-lens.git
+cd id-lens
+node bin/id-lens.cjs --jsonl --scope '$.id' cases/lines/orders.jsonl
+```
+
+```text
+CROSS-LINE COLLISION  →  9007199254740992
+  2:7  $.id  9007199254740992 (unsafe)
+  8:7  $.id  9007199254740993 (rounded)
+```
+
+This example exits **1**. For CI, add `--json` to stream findings and a final summary. Exit **2** means the scan failed. A typo that selects no numbers also fails, so a broken path cannot silently pass the check.
+
+[Field paths, streaming limits and Node API](docs/lines.md) · [Separate order IDs from user IDs](https://shenwen2000.github.io/id-lens/?mode=jsonl#mixed) · [Try a log with string IDs](https://shenwen2000.github.io/id-lens/?mode=jsonl#strings)
 
 ## How many keys do you get?
 
@@ -32,7 +61,7 @@ Go and Rust both produce three keys for different reasons. Go’s `UseNumber` ke
 
 [![The same JSON in six parser configurations. Highlighted digits show exactly where values change.](docs/parsers.png)](https://shenwen2000.github.io/id-lens/compare/#repeat)
 
-[Explore all eight examples](https://shenwen2000.github.io/id-lens/compare/#orders) · [Try it with 42](https://shenwen2000.github.io/id-lens/compare/#forms) · [See parser versions and raw results](compat/) · [Download the offline comparison](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/ID-Lens-Parsers.html)
+[Explore all eight examples](https://shenwen2000.github.io/id-lens/compare/#orders) · [Try it with 42](https://shenwen2000.github.io/id-lens/compare/#forms) · [See parser versions and raw results](compat/) · [Download the offline comparison](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/ID-Lens-Parsers.html)
 
 The website replays measurements from real parsers. Switch on **Show differing printed values** to see when a display string hides the stored digits.
 
@@ -41,9 +70,7 @@ The website replays measurements from real parsers. Switch on **Show differing p
 Start with Node.js 22.2+ and the languages you use. With Go on your path, this compares the two order IDs and writes a self-contained HTML report.
 
 ```sh
-git clone https://github.com/shenwen2000/id-lens.git
-cd id-lens
-node bin/id-lens.cjs --compare js,go cases/orders.json --path /orders/0/id --path /orders/1/id --html > report.html
+node bin/id-lens.cjs --compare js,go cases/orders.json --scope '$.orders[*].id' --html > report.html
 ```
 
 Open `report.html` in a browser. This example exits **1** because two parsers merge the IDs. [Set up the optional runtimes](compat/#setup) to check all five languages or choose a subset.
@@ -53,7 +80,7 @@ node bin/id-lens.cjs --compare all cases/repeat.json
 node bin/id-lens.cjs --compare java,rust cases/uint64.json --json
 ```
 
-The CLI sends the original JSON to the selected local parsers. By default it compares up to 256 integer values and integer strings in a UTF-8 document up to 2 MiB. Repeat `--path` with JSON Pointers to compare related fields. Reports include the selected paths and values, so check them before sharing. [CLI details and exit codes](compat/#compare-your-own-json)
+The CLI sends the original JSON to the selected local parsers. By default it compares up to 256 integer values and integer strings in a UTF-8 document up to 2 MiB. Use one wildcard path with `--scope` or repeat `--path` with exact JSON Pointers. Reports include the selected paths and values, so check them before sharing. [CLI details and exit codes](compat/#compare-your-own-json)
 
 ## Can you spot the missing order?
 
@@ -97,11 +124,11 @@ Compare checks paths where either side is an integer or an integer string. Array
 
 ### Browser or offline file
 
-[Open the demo](https://shenwen2000.github.io/id-lens/) or [download the standalone HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/ID-Lens.html) and double-click it. Paste a response before parsing it, or drop a UTF-8 JSON file into the editor. You can also open `extension/panel.html` directly from this repo.
+[Open the demo](https://shenwen2000.github.io/id-lens/) or [download the standalone HTML](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/ID-Lens.html) and double-click it. Paste a response before parsing it, or drop a UTF-8 `.json`, `.jsonl` or `.ndjson` file into the editor. For large logs, use the streaming CLI. You can also open `extension/panel.html` directly from this repo.
 
 ### Chrome DevTools
 
-1. [Download the extension ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.3.0/id-lens-extension-v0.3.0.zip) and extract it. If you cloned the repo, use the `extension/` folder.
+1. [Download the extension ZIP](https://github.com/shenwen2000/id-lens/releases/download/v0.4.0/id-lens-extension-v0.4.0.zip) and extract it. If you cloned the repo, use the `extension/` folder.
 2. Open `chrome://extensions`, enable **Developer mode**, then select **Load unpacked** and choose the folder containing `manifest.json`.
 3. Open DevTools on your app, find **ID Lens** in the tabs or the `»` menu, and reload the app.
 4. Open **Network** inside ID Lens and select a response. Filter by method, host or path.
@@ -128,7 +155,8 @@ node bin/id-lens.cjs --diff cases/before/migration.json cases/after/migration.js
 node bin/id-lens.cjs cases/orders.json
 node bin/id-lens.cjs --json cases/uint64.json
 node bin/id-lens.cjs --strict cases/strings.json
-node bin/id-lens.cjs --quote cases/orders.json > quoted.json
+node bin/id-lens.cjs --quote --scope '$.orders[*].id' cases/orders.json > quoted.json
+node bin/id-lens.cjs --diff cases/orders.json cases/after/orders.json --scope '$.orders[*].id'
 ```
 
 Use `-` on either side of `--diff` to read stdin once. For a single scan you can omit the filename. Redirect output to a new file. The JSON report represents original digits and numeric outputs as strings.
@@ -136,8 +164,8 @@ Use `-` on either side of `--diff` to read stdin once. For a single scan you can
 | Exit code | Meaning |
 | --- | --- |
 | `0` | No detected change, or a successful quoted copy |
-| `1` | Any reported diff. With `--compare`, a changed value or key count, or a parser that cannot return a result. For a single scan, collision, rounding, changed display or overflow. `--strict` also fails on an unsafe exact integer. |
-| `2` | Invalid input, exceeded limit, I/O problem, unsupported option or unavailable runtime |
+| `1` | Any reported diff. With `--compare`, a changed value or key count, or a parser that cannot return a result. For JSON or JSON Lines, collision, rounding, changed display or overflow. `--strict` also fails on an unsafe exact integer. |
+| `2` | Invalid input, no scope match, exceeded limit, I/O problem, unsupported option or unavailable runtime |
 
 Prefer a library? The [Node API](docs/diff.md#node-api) accepts two raw strings and returns the same object as `--diff --json`. [TypeScript declarations](extension/analyzer.d.ts) are included.
 
@@ -151,7 +179,7 @@ JavaScript numbers use binary64. Beyond [the safe integer range](https://develop
 | Integer stored by JavaScript | `730027840032501760` |
 | Text printed by JavaScript | `730027840032501800` |
 
-**For identifiers, send strings from the API.** Converting a rounded number to a string later cannot recover the original digits. The quoting preview changes every unsafe integer to a string, including quantities. Check your schema before using that copy.
+**For identifiers, send strings from the API.** Converting a rounded number to a string later cannot recover the original digits. The quoting preview changes every unsafe integer within the selected scope to a string. Narrow the field path to leave quantities alone. Check your schema before using that copy.
 
 <details>
 <summary><strong>Single-document detection and limits</strong></summary>
@@ -167,7 +195,7 @@ A document is limited to 2,097,152 UTF-16 code units, 250,000 tokens, 128 nested
 <details>
 <summary><strong>Privacy and permissions</strong></summary>
 
-Analysis runs in your browser, Node.js or the selected local command-line tools. For `--compare`, the full document goes to each requested parser, even with `--path`. The GitHub Pages demo loads a static page. ID Lens sends no payloads, saves no request history to disk, and uses no analytics. The extension requests no host permissions and injects no content scripts. Its network panel keeps up to 100 HTTP(S) JSON, Fetch or XHR entries in memory and requests a response body only when selected. Query strings, fragments and credentials are omitted from the list. Clearing the list and clearing the editor are separate actions. Reports include field paths and original numbers. Review them before sharing.
+Analysis runs in your browser, Node.js or the selected local command-line tools. For `--compare`, the full document goes to each requested parser, even with `--path` or `--scope`. The GitHub Pages demo loads a static page. ID Lens sends no payloads, saves no request history to disk, and uses no analytics. The extension requests no host permissions and injects no content scripts. Its network panel keeps up to 100 HTTP(S) JSON, Fetch or XHR entries in memory and requests a response body only when selected. Query strings, fragments and credentials are omitted from the list. Clearing the list and clearing the editor are separate actions. Reports include field paths and original numbers. Review them before sharing.
 
 </details>
 
@@ -181,6 +209,6 @@ npm test
 node scripts/build.cjs --check
 ```
 
-The build produces the offline inspector, parser comparison, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for proposed work on path filters, JSON Lines and decoder options.
+The build produces the offline inspector, parser comparison, extension ZIP and source ZIP under `dist/`. No package install is needed. See the [contribution guide](CONTRIBUTING.md) and [roadmap](ROADMAP.md) for ways to contribute log fixtures or test more decoder options.
 
 [Changelog](CHANGELOG.md) · [Releases](https://github.com/shenwen2000/id-lens/releases) · [MIT license](LICENSE)

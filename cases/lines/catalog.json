@@ -1,0 +1,7 @@
+[
+  {"slug":"orders","en":"Orders six lines apart","zh":"相隔六行的订单","records":8,"integers":9,"unsafe":3,"collisions":1,"crossings":1,"scope":"$.id","scoped":[8,2,1,1]},
+  {"slug":"mixed","en":"Order ID vs user ID","zh":"订单 ID 与用户 ID","records":3,"integers":6,"unsafe":2,"collisions":1,"crossings":1,"scope":"$.order_id","scoped":[3,1,0,0]},
+  {"slug":"batches","en":"IDs in nested arrays","zh":"嵌套数组中的 ID","records":3,"integers":6,"unsafe":2,"collisions":1,"crossings":1,"scope":"$.items[*].id","scoped":[6,2,1,1]},
+  {"slug":"repeat","en":"Same ID, three spellings","zh":"同一 ID 的三种写法","records":3,"integers":3,"unsafe":3,"collisions":0,"crossings":0,"scope":"$.id","scoped":[3,3,0,0]},
+  {"slug":"strings","en":"Quoted IDs","zh":"引号保护的 ID","records":2,"integers":0,"unsafe":0,"collisions":0,"crossings":0}
+]

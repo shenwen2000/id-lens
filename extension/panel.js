@@ -7,6 +7,8 @@
   const demo = document.getElementById('demo-repo');
   const compare = document.getElementById('demo-compare');
   const paths = {
+    lines:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+    filter:'M3 5h18l-7 8v5l-4 2v-7Z',
     inspect:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
     split:'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M12 4v16M6 8h3m6 0h3M6 12h3m6 0h3',
     run:'M7 4 20 12 7 20Z', import:'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',
@@ -58,7 +60,10 @@
   }
   const params = new URLSearchParams(location.search);
   const preferred = params.get('lang');
-  let starting = true, comparing = false, inspectSlug = '', explicitLang = Boolean(preferred);
+  let starting = true, comparing = false, jsonl = false, inspectSlug = '', explicitLang = Boolean(preferred);
+  const buffers = new Map();
+  const mode = () => comparing ? 'diff' : jsonl ? 'jsonl' : 'inspect';
+  const samples = () => jsonl ? IDLineCases : examples;
   let lang = /^zh/i.test(preferred || navigator.language) ? 1 : 0;
   const t = (key,...args) => IDStrings[key][lang].replace(/\{(\d+)\}/g,(_,i) => args[i]);
   let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -73,12 +78,21 @@
     document.querySelectorAll('[data-tip]').forEach(el => label(el,t(el.dataset.tip)));
     $('lang').textContent = lang ? 'EN' : '中文';
     label($('lang'),lang ? 'English' : '简体中文');
-    source.placeholder = t('paste');
-    const cases = comparing ? IDDiffCases : examples;
+    source.placeholder = t(jsonl ? 'linesPaste' : 'paste');
+    source.setAttribute('aria-label',jsonl ? t('linesLabel') : 'JSON');
+    $('format').hidden = jsonl;
+    scope.update();
+    const cases = comparing ? IDDiffCases : samples();
     $('sample-menu').replaceChildren(...cases.map((example,i) =>
       button(lang ? example.zh : example.en,() => comparing ? diffView.example(i) : loadExample(i),'','braces')));
   }
-  let model, problem, timer, toastTimer, serial = 0, rendered = 0;
+  let model, problem, timer, toastTimer, serial = 0, rendered = 0, revision = 0;
+  const scope = window.IDScopeUI({ $, t, node, button, label, modal, change(typing) {
+    if (comparing) return diffView.filter(typing);
+    pending();
+    if (typing) timer = setTimeout(scan,120);
+    else scan();
+  }});
   function toast(message) {
     const el = $('toast');
     clearTimeout(toastTimer);
@@ -107,32 +121,56 @@
       area.select();
     }
   }
+  function exampleData(id, i) {
+    const lines = id === 'jsonl';
+    const { raw, slug } = (lines ? IDLineCases : examples)[i];
+    return { text:lines ? raw : format(raw), name:slug+(lines ? '.jsonl' : '.json'), slug };
+  }
   function loadExample(i) {
-    const { raw, slug } = examples[i];
-    if (compare) compare.dataset.slug = slug;
-    load(format(raw),slug+'.json',true);
+    replaceDocument(mode(), exampleData(mode(),i));
   }
   // Only link known sample slugs. Never encode user input, paths or filenames.
   function syncAddress() {
     if (!demo || starting) return;
     const query = new URLSearchParams();
-    if (comparing) query.set('mode','diff');
+    if (mode() !== 'inspect') query.set('mode',mode());
     if (explicitLang) query.set('lang',lang ? 'zh' : 'en');
     const slug = comparing ? diffView.slug : inspectSlug;
     const path = location.pathname + (query.size ? '?' + query : '') + (slug ? '#' + slug : '');
     if (path !== location.pathname + location.search + location.hash) history.replaceState(null,'',path);
   }
-  function load(text, name, example = false) {
+  function snapshot() {
+    return { text:source.value, name:$('input-title').textContent, slug:inspectSlug,
+      top:source.scrollTop, left:source.scrollLeft, start:source.selectionStart, end:source.selectionEnd };
+  }
+  function load({ text, name, slug = '', start = 0, end = 0, top = 0, left = 0 }, reset = true) {
     serial++;
     source.value = text;
-    source.setSelectionRange(0,0);
-    source.scrollTop = source.scrollLeft = 0;
-    $('input-title').textContent = name;
-    $('input-title').title = name;
-    $('sample-label').hidden = !example;
-    inspectSlug = example ? name.slice(0,-5) : '';
+    source.setSelectionRange(start,end);
+    source.scrollTop = top;
+    source.scrollLeft = left;
+    $('input-title').textContent = $('input-title').title = name;
+    $('sample-label').hidden = !slug;
+    inspectSlug = slug;
+    if (reset) scope.set();
     scan();
     syncAddress();
+  }
+  // Switching file formats must not discard an edit in either workspace.
+  function replaceDocument(id, data) {
+    const previous = id === mode() ? snapshot() : buffers.get(id);
+    const accept = () => {
+      if (id === mode()) load(data);
+      else switchMode(id,undefined,data);
+    };
+    if (!previous?.text || previous.slug || previous.text === data.text) return accept();
+    syncAddress();
+    const actions = node('div','row');
+    actions.append(button(t('cancel'),()=>dialog.close()),button(t('replace'),()=>{
+      dialog.close();
+      accept();
+    },'primary'));
+    modal(t('replaceTitle',t(id === 'jsonl' ? 'jsonlMode' : 'inspect')),node('p','',t('replaceBody')),actions);
   }
 
   function createEditor(input) {
@@ -245,12 +283,12 @@
     const head = node('div','title-row');
     const mark = node('span','mark');
     mark.append(icon(kind === 'collision' ? 'collision' : 'warning'));
-    head.append(mark,node('h3','',t(kind)),node('span','gap'),
+    head.append(mark,node('h3','',t(group.crossing ? 'lineAcross' : kind)),node('span','gap'),
       node('span','kind',entries.length === 1 ? t('occurrence') : t('occurrences',entries.length)));
     const diagram = node('div','diagram');
     const origins = node('div','entries');
-    const samples = kind === 'collision' ? [entries[0],entries[group.second]] : [entries[0]];
-    for (const e of samples) {
+    const originsToShow = group.crossing || (kind === 'collision' ? [entries[0],entries[group.second]] : [entries[0]]);
+    for (const e of originsToShow) {
       const origin = button('',()=>jump(e),'origin');
       const place = node('div','place');
       const path = node('code','',e.path);
@@ -262,16 +300,19 @@
     const output = node('div','output');
     output.append(digits(value));
     diagram.append(node('div','caption',t('raw')),node('div','caption',t('js')),origins,
-      connector(samples.length === 2),output);
-    box.append(head,node('p','description',t(kind+'Text',group.distinct)),diagram);
+      connector(originsToShow.length === 2),output);
+    const explanation = group.crossing
+      ? t('lineAcrossText',group.crossing[0].line,group.crossing[1].line)
+      : t(kind+'Text',group.distinct);
+    box.append(head,node('p','description',explanation),diagram);
     if (stored && stored !== value) {
       const exact = node('div','exact',t('exact'));
       exact.append(node('code','',stored));
       box.append(exact);
     }
     const details = node('details','detail');
-    const summary = node('summary','',entries.length > samples.length ?
-      t('more',entries.length-samples.length) : t('why'));
+    const summary = node('summary','',entries.length > originsToShow.length ?
+      t('more',entries.length-originsToShow.length) : t('why'));
     summary.prepend(icon('down'));
     details.append(summary,node('p','',stored ? t('explanation') : t('nonfinite')));
     let shown = 0;
@@ -310,6 +351,8 @@
   }
   function pending() {
     clearTimeout(timer);
+    revision++;
+    $('line-summary').hidden = true;
     if (compare) {
       compare.hidden = true;
       compare.removeAttribute('href');
@@ -324,41 +367,78 @@
     $('count').hidden = true;
     $('summary').textContent = '';
   }
-  function scan() {
+  function showMetrics(stats) {
+    const overview = $('line-summary');
+    overview.replaceChildren();
+    for (const [label,n] of [['records',stats.records], ['linesChecked',stats.integers],
+      ['linesUnsafe',stats.unsafe], ['crossGroups',stats.crossings]]) {
+      const item = node('div',n && label === 'crossGroups' ? 'has-crossing' : '');
+      item.append(node('strong','',n),node('span','',t(label)));
+      overview.append(item);
+    }
+    overview.hidden = false;
+  }
+  async function scan() {
+    if (comparing) return;
     pending();
-    if (!comparing && compare && !$('sample-label').hidden && compare.dataset.paired.split(' ').includes(compare.dataset.slug)) {
-      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + compare.dataset.slug;
+    scope.valid();
+    if (!jsonl && !scope.value && compare && inspectSlug && compare.dataset.paired.split(' ').includes(inspectSlug)) {
+      compare.href = 'compare/?lang=' + (lang ? 'zh' : 'en') + '#' + inspectSlug;
       compare.hidden = false;
     }
-    const text = source.value;
+    const text = source.value, stamp = revision;
     const empty = !text.length || (text.length <= limits.chars && /^[\t\n\r ]*$/.test(text));
+    $('size').textContent = bytes(new Blob([text]).size);
+    $('clear').disabled = $('copy-source').disabled = !text;
     if (!empty) {
-      try { model = analyze(text,{tokens:true}); }
-      catch (e) { if (!(e instanceof IDLens.ScanError)) throw e; problem = e; }
+      const options = {tokens:text.length < 240000,scope:scope.value};
+      try {
+        const next = jsonl
+          ? await IDLineReport.analyze(text,{...options,active:()=>stamp === revision})
+          : analyze(text,options);
+        if (stamp !== revision || !next) return;
+        if (scope.value && !next.stats.numbers) problem = {code:'NO_SCOPE_MATCH'};
+        else model = next;
+      } catch (e) {
+        if (stamp !== revision) return;
+        if (!(e instanceof IDLens.ScanError)) throw e;
+        problem = e;
+      }
     }
     paint(text,model);
     locate();
-    $('size').textContent = bytes(new Blob([text]).size);
+    const pathIssue = problem && ['INVALID_SCOPE','NO_SCOPE_MATCH'].includes(problem.code);
     $('status').className = 'status ' + (model ? 'ok' : empty ? '' : 'bad');
-    $('status').textContent = t(model ? 'valid' : empty ? 'empty' : 'invalid');
-    $('clear').disabled = $('copy-source').disabled = !text;
-    $('format').disabled = $('report').disabled = !model;
+    $('status').textContent = t(model ? (jsonl ? 'linesValid' : 'valid') : empty ? 'empty' :
+      pathIssue ? (problem.code === 'INVALID_SCOPE' ? 'invalidScope' : 'noScopeMatch') : 'invalid');
+    $('format').disabled = jsonl || !model;
+    $('report').disabled = !model;
     $('quote').disabled = !model?.stats.unsafe;
     if (empty) {
-      message('blank','braces',t('noInput'),t('noInputBody'),button(t('tryIt'),()=>loadExample(0)));
+      message('blank',jsonl ? 'lines' : 'braces',t(jsonl ? 'linesInput' : 'noInput'),
+        t(jsonl ? 'linesHint' : 'noInputBody'),button(t('tryIt'),()=>loadExample(0)));
+    } else if (pathIssue) {
+      message('','warning',...scope.problem(problem.code,problem.offset));
     } else if (problem) {
       const {code,line,column,offset} = problem;
-      message('','warning',t('problem'),t(code),button(t('location',line,column),()=>{
-        jump({start:offset,end:offset+1,line,column});
-      }));
+      const action = !jsonl && code === 'EXTRA_TEXT' && text.includes('\n')
+        ? button(t('linesSwitch'),()=>replaceDocument('jsonl',{text,name:'input.jsonl'}))
+        : button(t('location',line,column),()=>jump({start:offset,end:offset+1,line,column}));
+      message('','warning',t(jsonl ? 'linesProblem' : 'problem'),t(code),action);
     } else {
       const {stats,findings} = model;
+      if (!scope.value) scope.suggest(findings.flatMap(g=>g.entries.map(e=>e.path)));
       $('count').hidden = false;
       $('count').textContent = findings.length;
-      $('summary').textContent = stats.integers === 1 ? t('one',stats.unsafe) : t('count',stats.integers,stats.unsafe);
+      if (jsonl) {
+        showMetrics(stats);
+        $('summary').textContent = stats.blank ? t('skippedBlanks',stats.blank) : '';
+      } else {
+        $('summary').textContent = stats.integers === 1 ? t('one',stats.unsafe) : t('count',stats.integers,stats.unsafe);
+      }
       rendered = 0;
       if (findings.length) moreFindings();
-      else message('success','check',t('clean'),t(stats.integers ? 'cleanBody' : 'zero'));
+      else message('success','check',t(scope.value ? 'scopedClean' : 'clean'),t(stats.integers ? 'cleanBody' : 'zero'));
     }
   }
   function bytes(size) {
@@ -367,41 +447,50 @@
 
   // Only the source view is editable. Quoting and reports are derived copies.
   function reportText() {
-    const text = ['ID Lens · ' + $('summary').textContent];
+    const { stats } = model;
+    const text = ['ID Lens · ' + (jsonl ? t('linesCount',stats.records,stats.crossings) : $('summary').textContent)];
+    if (scope.value) text.push(t('scope')+'  '+scope.value);
+    if (jsonl) {
+      text.push(t('count',stats.integers,stats.unsafe));
+      if (stats.blank) text.push(t('skippedBlanks',stats.blank));
+    }
     for (const group of model.findings) {
-      text.push('',t(group.kind)+' → '+group.value);
+      text.push('',t(group.crossing ? 'lineAcross' : group.kind)+' → '+group.value);
       if (group.stored && group.stored !== group.value) text.push(t('exact')+' = '+group.stored);
       for (const e of group.entries) text.push('  '+t('location',e.line,e.column)+'  '+e.path+' = '+e.raw+'  ('+t(e.change)+')');
     }
     return text.join('\n');
   }
   function preview() {
-    const result = quoteUnsafe(source.value);
+    const result = jsonl ? IDLineReport.quote(source.value,model) : quoteUnsafe(source.value,{scope:scope.value});
+    const title = t(jsonl ? 'linesPreview' : 'preview');
     const area = node('textarea');
     area.readOnly = true;
     area.spellcheck = false;
     area.value = result;
-    area.setAttribute('aria-label',t('preview'));
+    area.setAttribute('aria-label',title);
     const actions = node('div','row');
     actions.append(button(t('copy'),()=>copy(result),'primary','copy'),
-      button(t('download'),()=>{
-        const url = URL.createObjectURL(new Blob([result],{type:'application/json'}));
+      button(t(jsonl ? 'linesDownload' : 'download'),()=>{
+        const url = URL.createObjectURL(new Blob([result],{type:jsonl ? 'application/x-ndjson' : 'application/json'}));
         const link = node('a');
-        link.download = 'id-lens-quoted.json';
+        link.download = 'id-lens-quoted.' + (jsonl ? 'jsonl' : 'json');
         link.href = url;
         link.click();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }));
-    modal(t('preview'),node('p','',t('previewInfo',model.stats.unsafe)),area,actions);
+    const info = node('p','',t('previewInfo',model.stats.unsafe));
+    if (scope.value) info.append(' ',t('scopePreview'),' ',node('code','',scope.value));
+    modal(title,info,area,actions);
   }
   function help() {
     const sections = [];
-    for (const i of [1,2,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
+    for (const i of [1,2,7,8,3,5,6,4]) sections.push(node('h3','',t('help'+i)),node('p','',t('help'+i+'Body')));
     modal(t('help'),...sections);
   }
   async function readFile(file) {
     if (file.size > limits.chars*4) throw Error('INPUT_LIMIT');
-    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const text = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
     if (text.length > limits.chars) throw Error('INPUT_LIMIT');
     return text;
   }
@@ -411,7 +500,9 @@
     try {
       const text = await readFile(file);
       if (id !== serial) return;
-      load(text,file.name);
+      const lines = /\.(?:ndjson|jsonl)$/i.test(file.name) || /(?:ndjson|jsonl|jsonlines)/i.test(file.type);
+      const target = lines ? 'jsonl' : /\.json$/i.test(file.name) ? 'inspect' : mode();
+      replaceDocument(target,{text,name:file.name});
     } catch (e) { if (id === serial) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError')); }
   }
 
@@ -432,8 +523,8 @@
           const text = await req.content(limits.chars);
           if (id !== serial || !dialog.open || !requests.includes(req)) return;
           dialog.close();
-          if (comparing) diffView.receive(text,req.name);
-          else load(text,req.name);
+          if (comparing && !req.jsonl) diffView.receive(text,req.name);
+          else replaceDocument(req.jsonl ? 'jsonl' : 'inspect',{text,name:req.name});
         } catch (e) {
           if (id === serial) note.textContent = t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'NO_BODY');
         } finally { b.disabled = false; }
@@ -473,26 +564,40 @@
   }
   const diffView = window.IDDiffUI({
     $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
-    modal, dialog, copy, toast, syncAddress,
-    inspected: () => ({text:source.value, name:$('input-title').textContent, slug:inspectSlug})
+    modal, dialog, copy, toast, syncAddress, scope, active:()=>comparing,
+    inspected:()=>buffers.get('inspect') || exampleData('inspect',0)
   });
-  function switchMode(next, initialCase) {
-    if (!starting && comparing === next) return;
-    comparing = next;
+  function switchMode(id, initialCase, incoming) {
+    if (!starting && mode() === id) return;
+    if (!starting) {
+      if (comparing) diffView.hide();
+      else buffers.set(mode(),snapshot());
+    }
+    clearTimeout(timer);
+    serial++;
+    revision++;
+    comparing = id === 'diff';
+    jsonl = id === 'jsonl';
     hideMenu();
-    $('mode-inspect').setAttribute('aria-pressed',String(!next));
-    $('mode-diff').setAttribute('aria-pressed',String(next));
-    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = next;
-    $('diff-actions').hidden = $('diff-workspace').hidden = !next;
-    if (next && compare) compare.hidden = true;
+    for (const name of ['inspect','jsonl','diff']) {
+      $('mode-'+name).setAttribute('aria-pressed',String(name === id));
+    }
+    $('inspect-actions').hidden = $('inspect-workspace').hidden = $('open').hidden = comparing;
+    $('diff-actions').hidden = $('diff-workspace').hidden = !comparing;
+    if (compare) compare.hidden = true;
+    scope.mode(id);
     localize();
-    if (next) diffView.show(initialCase);
-    else if (!starting) scan();
+    if (comparing) diffView.show(initialCase);
+    else if (incoming) load(incoming);
+    else if (buffers.has(id)) load(buffers.get(id),false);
+    else load(exampleData(id,initialCase ?? 0));
+    buffers.delete(id);
     starting = false;
     syncAddress();
   }
-  $('mode-inspect').onclick = ()=>switchMode(false);
-  $('mode-diff').onclick = ()=>switchMode(true);
+  $('mode-inspect').onclick = ()=>switchMode('inspect');
+  $('mode-jsonl').onclick = ()=>switchMode('jsonl');
+  $('mode-diff').onclick = ()=>switchMode('diff');
   $('samples').addEventListener('click',()=>{
     const open = $('sample-menu').hidden;
     $('sample-menu').hidden = !open;
@@ -535,10 +640,10 @@
     } else fileInput(e.dataTransfer.files[0]);
   });
   $('format').onclick = ()=>{
-    try { load(format(source.value),$('input-title').textContent,!$('sample-label').hidden); }
+    try { load({...snapshot(), text:format(source.value), start:0, end:0, top:0, left:0},false); }
     catch (e) { toast(t(e.code)); }
   };
-  $('clear').onclick = ()=>{load('',t('edited'));source.focus();};
+  $('clear').onclick = ()=>{load({text:'',name:t('edited')});source.focus();};
   $('copy-source').onclick = ()=>copy(source.value);
   $('report').onclick = ()=>copy(reportText());
   $('quote').onclick = preview;
@@ -554,6 +659,7 @@
   source.oninput = ()=>{
     serial++;
     inspectSlug = '';
+    scope.forget();
     syncAddress();
     $('sample-label').hidden = true;
     $('input-title').textContent = $('input-title').title = t('edited');
@@ -561,7 +667,6 @@
     timer = setTimeout(scan,130);
   };
   document.querySelectorAll('[data-icon]').forEach(i=>i.append(icon(i.dataset.icon)));
-  localize();
   theme();
   const api = globalThis.chrome?.devtools?.network;
   if (api) {
@@ -575,10 +680,11 @@
     refreshRequests();
   }
   const selectedCase = cases => cases.findIndex(item => '#'+item.slug === location.hash);
-  loadExample(Math.max(0,selectedCase(examples)));
-  switchMode(params.get('mode') === 'diff', Math.max(0,selectedCase(IDDiffCases)));
+  const initial = ['jsonl','diff'].includes(params.get('mode')) ? params.get('mode') : 'inspect';
+  const available = initial === 'diff' ? IDDiffCases : initial === 'jsonl' ? IDLineCases : examples;
+  switchMode(initial,Math.max(0,selectedCase(available)));
   if (demo) window.addEventListener('hashchange',()=>{
-    const i = selectedCase(comparing ? IDDiffCases : examples);
+    const i = selectedCase(comparing ? IDDiffCases : samples());
     if (i < 0) return syncAddress();
     if (comparing) diffView.example(i);
     else loadExample(i);

@@ -31,6 +31,22 @@ test('request listing is lazy and strips user info, search and hash',async()=>{
   assert.equal(await row.content(200),'{"id":1}');
   assert.equal(read,true);
 });
+test('recognizes line feeds by file suffix or MIME type, ignoring query strings',async()=>{
+  for (const [name,mime,expected] of [
+    ['log.JSONL','text/plain',true], ['logs/a.ndjson','application/octet-stream',true],
+    ['log','application/x-ndjson; charset=UTF-8',true], ['log','APPLICATION/JSONL',true],
+    ['log','text/jsonlines',true], ['log.json','application/json',false],
+    ['path?name=log.jsonl','application/problem+json',false]
+  ]) {
+    const req = request(name);
+    req.response.content.mimeType = mime;
+    assert.equal(describe(req).jsonl,expected);
+  }
+  const raw = '\ufeff\ufeff{"id":1}\n{"id":2}';
+  const req = request('events.ndjson',raw);
+  req.getContent = done=>done(Buffer.from(raw).toString('base64'),'base64');
+  assert.equal(await describe(req).content(1024),raw);
+});
 test('only JSON, XHR, and fetch traffic over HTTP(S) qualify',()=>{
   const req = request();
   req.response.content.mimeType='text/html';

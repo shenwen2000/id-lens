@@ -70,10 +70,23 @@ declare namespace IDLens {
     tokens?: Token[];
   }
 
-  function analyze(text: string, options: { tokens: true }): Analysis & { tokens: Token[] };
-  function analyze(text: string, options?: { tokens?: boolean }): Analysis;
+  interface ScopeOptions {
+    /** Match a complete path such as $.orders[*].id. Omit for the whole document. */
+    scope?: string;
+  }
+
+  /** Validate a selector. INVALID_SCOPE offsets refer to the selector text. */
+  function validateScope(scope: string): void;
+  /** Generalize array indexes in a finding's path, preserving literal object keys. */
+  function scopeForPath(path: string): string;
+  /** Canonical equality key for a single JSON number token representing an integer. */
+  function integerIdentity(raw: string): string;
+  /** Tokens always cover the whole document. Only matching numbers contribute to stats. */
+  function analyze(text: string, options: ScopeOptions & { tokens: true }): Analysis & { tokens: Token[] };
+  function analyze(text: string, options?: ScopeOptions & { tokens?: boolean }): Analysis;
   function format(text: string): string;
-  function quoteUnsafe(text: string): string;
+  /** With requireMatch, throw NO_SCOPE_MATCH when a supplied scope matches no numbers. */
+  function quoteUnsafe(text: string, options?: ScopeOptions & { requireMatch?: boolean }): string;
 
   interface IntegerField {
     path: (string | number)[];
@@ -83,8 +96,8 @@ declare namespace IDLens {
     key: string;
   }
 
-  /** Up to 256 integer leaves in source order or the given JSON Pointer order. */
-  function integerFields(text: string, pointers?: string[]): IntegerField[];
+  /** Up to 256 integer leaves in source order or JSON Pointer order. Scope and nonempty pointers are exclusive. */
+  function integerFields(text: string, pointers?: string[], options?: ScopeOptions): IntegerField[];
 
   /** A present value. Non-integer strings and containers omit their contents. */
   type DiffValue = Location & (
@@ -106,5 +119,5 @@ declare namespace IDLens {
   }
 
   /** Compare raw JSON documents. Arrays match by index. Throws ScanError for invalid data. */
-  function diff(before: string, after: string): DiffReport;
+  function diff(before: string, after: string, options?: ScopeOptions): DiffReport;
 }

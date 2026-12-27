@@ -2,7 +2,7 @@
 'use strict';
 globalThis.IDDiffUI = function ({
   $, t, node, button, icon, label, digits, message, createEditor, bytes, readFile,
-  modal, dialog, copy, toast, syncAddress, inspected
+  modal, dialog, copy, toast, syncAddress, inspected, active, scope
 }) {
   const { analyze, diff, limits, format, ScanError } = IDLens;
   const sides = ['before','after'];
@@ -28,6 +28,7 @@ globalThis.IDDiffUI = function ({
       pane.revision++;
       pane.origin = 'edited';
       pane.name = slug = '';
+      scope.forget();
       if (side === 'before') markSnapshotOld();
       input.classList.remove('layered');
       input.previousElementSibling.replaceChildren();
@@ -58,6 +59,8 @@ globalThis.IDDiffUI = function ({
       pane.input.scrollTop = pane.input.scrollLeft = 0;
     }
     slug = sample;
+    if (sample) scope.set();
+    else scope.forget();
     refresh();
     syncAddress();
   }
@@ -94,7 +97,7 @@ globalThis.IDDiffUI = function ({
     const pane = inputs[side], revision = ++pane.revision;
     try {
       const text = await readFile(file);
-      if (revision !== pane.revision) return;
+      if (!active() || revision !== pane.revision) return;
       replace({[side]:{text,name:file.name,origin:'file'}});
     } catch (e) {
       if (revision === pane.revision) toast(t(e.message === 'INPUT_LIMIT' ? 'INPUT_LIMIT' : 'fileError'));
@@ -231,6 +234,7 @@ globalThis.IDDiffUI = function ({
   $('diff-report').onclick = ()=>{
     const {stats,changes} = result;
     const lines = ['ID Lens · '+t('diffMode'),summary(stats)+' · '+t('diffTitle')+' '+stats.changes,t('diffScope')];
+    if (scope.value) lines.push(t('scope')+'  '+scope.value);
     if (stats.rounded || stats.overflow) lines.push(t('diffCause'));
     if (inputs.after.origin === 'earlierSimulation') lines.push(t('simulationOutdated'));
     if (changes.length) {
@@ -272,15 +276,35 @@ globalThis.IDDiffUI = function ({
       pane.error = e;
     }
   }
-  function refresh() {
+  function hide() {
+    clearTimeout(timer);
+    for (const side of sides) inputs[side].revision++;
+  }
+  function filter(typing) {
     clearTimeout(timer);
     clearResults();
+    if (typing) timer = setTimeout(refresh,120);
+    else refresh();
+  }
+  function refresh() {
+    if (!active()) return;
+    clearTimeout(timer);
+    clearResults();
+    scope.valid();
+    let pathError;
+    if (scope.value) {
+      try { IDLens.validateScope(scope.value); }
+      catch (e) {
+        if (!(e instanceof ScanError) || e.code !== 'INVALID_SCOPE') throw e;
+        pathError = e;
+      }
+    }
     for (const side of sides) validate(inputs[side]);
     const missing = sides.filter(side=>inputs[side].empty);
     const errors = {before:inputs.before.error,after:inputs.after.error};
     $('simulate').disabled = inputs.before.empty || Boolean(errors.before);
-    if (!missing.length && !errors.before && !errors.after) {
-      try { result = diff(inputs.before.input.value,inputs.after.input.value); }
+    if (!missing.length && !errors.before && !errors.after && !pathError) {
+      try { result = diff(inputs.before.input.value,inputs.after.input.value,{scope:scope.value}); }
       catch (e) {
         if (!(e instanceof ScanError) || !sides.includes(e.side)) throw e;
         errors[e.side] = e;
@@ -305,12 +329,17 @@ globalThis.IDDiffUI = function ({
       }
     }
     if (errors.before || errors.after) return;
-    if (result) return renderResults();
+    if (pathError) return message('','warning',...scope.problem(pathError.code,pathError.offset),list);
+    if (result) {
+      if (scope.value && !result.stats.compared) return message('','warning',...scope.problem('NO_DIFF_MATCH'),list);
+      if (!scope.value) scope.suggest(result.changes.map(c=>c.path));
+      return renderResults();
+    }
     const both = missing.length === 2;
     const title = both ? t('diffReady') : t('diffWaiting',t(missing[0]));
     const body = t(both ? 'needBoth' : missing[0] === 'before' ? 'needBefore' : 'needAfter');
     message('blank','split',title,body,both ? button(t('tryIt'),()=>example(0)) : null,list);
   }
 
-  return { show, example, receive, file:openFile, get slug() { return slug; } };
+  return { show, hide, filter, example, receive, file:openFile, get slug() { return slug; } };
 };
